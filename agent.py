@@ -6,7 +6,12 @@ from langgraph.graph import START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_community.tools import DuckDuckGoSearchRun
-from math import operator
+import operator
+#from dotenv import load_dotenv
+#import os
+#load_dotenv()  
+#HF_TOKEN = os.getenv("HF_TOKEN")
+
 
 # --- 1. Agent State ---
 class AgentState(TypedDict):
@@ -60,6 +65,61 @@ def calculator_tool(
         return operations[operation](a, b)
     except Exception as e:
         return f"Calculation error: {str(e)}"
+
+# @tool
+# def wikipedia_tool(query: str) -> str:
+#     """Search wikipedia _______."""
+#     try: 
+#         result = search.invoke(query)
+#     except Exception as e:
+#         result = f"DuckDuckGO search tool keeps failing because {e}"
+#     return result
+
+# @tool
+# def fetch_a_web_page_tool(query: str) -> str:
+#     """____"""
+#     try: 
+#         result = search.invoke(query)
+#     except Exception as e:
+#         result = f"fetch a_web_page_tool keeps failing because {e}"
+#     return result
+
+# @tool
+# def download_tool(query: str) -> str:
+#     """____"""
+#     try: 
+#         result = search.invoke(query)
+#     except Exception as e:
+#         result = f"fetch a_web_page_tool keeps failing because {e}"
+#     return result
+
+# @tool
+# def vision_model_tool(query: str) -> str:
+#     """____"""
+#     try: 
+#         result = search.invoke(query)
+#     except Exception as e:
+#         result = f"fetch a_web_page_tool keeps failing because {e}"
+#     return result
+
+# @tool
+# def speech_to_text_tool(query: str) -> str:
+#     """____"""
+#     try: 
+#         result = search.invoke(query)
+#     except Exception as e:
+#         result = f"fetch a_web_page_tool keeps failing because {e}"
+#     return result
+
+
+# @tool
+# def youtube_transcription_tool(query: str) -> str:
+#     """____"""
+#     try: 
+#         result = search.invoke(query)
+#     except Exception as e:
+#         result = f"fetch a_web_page_tool keeps failing because {e}"
+#     return result
 
 tools = [search_tool, calculator_tool]
 
