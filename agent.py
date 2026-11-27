@@ -1,12 +1,13 @@
-from typing import Annotated, TypedDict, Literal
+from typing import Annotated, TypedDict
 from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
 from langchain_core.tools import tool
 from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
 from langgraph.graph import START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
-from langchain_community.tools import DuckDuckGoSearchRun
-import operator
+from langchain_community.tools import DuckDuckGoSearchRun, WikipediaQueryRun
+import subprocess
+import sys
 #from dotenv import load_dotenv
 #import os
 #load_dotenv()  
@@ -31,37 +32,43 @@ def search_tool(query: str) -> str:
     return result
 
 @tool
-def calculator_tool(
-    code: str
-    ) -> str:
+def python_tool(code: str) -> str:
     """
-    Performs written code for arithmetic expressions and returns a deterministic answer 
+    Performs written code for arithmetic expressions and returns a deterministic answer. 
     
-    Arg:
-        code: python code that ran to complete calculation
-    IMPORTANT: You MUST assign the final calculated value to a variable named
-    `result`.
-    Example: `result = (25 * 4)`
+    IMPORTANT: You MUST print the final calculated value.
+    Example: 
+    'import math
+    def f(x):
+        return math.sqrt(x)
+    print(f(16))'
 
     Args:
         code: Valid Python code that assigns the final answer to `result`.
     """
 
-    local_scope = {}
-    try: 
-        exec(code, {}, local_scope)
-        return f"The answer is {str(local_scope['result'])}"
-    except Exception as e:
-        return f"Calculation error: {str(e)}"
+    try:
+        completed = subprocess.run(
+            [sys.executable, "-c", code],  # run this code with the same Python that's running your agent
+            capture_output=True,           # collect what it prints (stdout) and its errors (stderr)
+            text=True,                     # get strings back instead of bytes
+            timeout=10,                    # stop after 10 seconds
+        )
+        print("exit code:", completed.returncode)  # 0 = it worked, anything else = it raised an error
+        print("stdout:", completed.stdout)         # "4.0\n"
+        print("stderr:", completed.stderr)         # traceback text if it failed, otherwise ""
+    except subprocess.TimeoutExpired:
+        print("timed out")
 
-# @tool
-# def wikipedia_tool(query: str) -> str:
-#     """Search wikipedia _______."""
-#     try: 
-#         result = search.invoke(query)
-#     except Exception as e:
-#         result = f"DuckDuckGO search tool keeps failing because {e}"
-#     return result
+wiki_search = WikipediaQueryRun()
+@tool
+def wikipedia_tool(query: str) -> str:
+    """Search wikipedia _______."""
+    try: 
+        result = wiki_search.invoke(query)
+    except Exception as e:
+        result = f"Wikipedia search tool keeps failing because {e}"
+    return result
 
 # @tool
 # def fetch_a_web_page_tool(query: str) -> str:
@@ -109,7 +116,7 @@ def calculator_tool(
 #         result = f"fetch a_web_page_tool keeps failing because {e}"
 #     return result
 
-tools = [search_tool, calculator_tool]
+tools = [search_tool, python_tool, wikipedia_tool]
 
 
 # --- 3. LLM Setup ---

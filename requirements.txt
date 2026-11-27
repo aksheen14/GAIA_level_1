@@ -1,12 +1,8 @@
 gradio
 requests
-os
-inspect
 pandas
-typing
 langchain_community
 langchain_core
 langchain_huggingface
 langgraph
-math
-#duckduckgo-search
+duckduckgo-search
