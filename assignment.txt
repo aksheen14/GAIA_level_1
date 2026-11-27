@@ -1,0 +1,123 @@
+# What is GAIA?
+
+[GAIA](https://huggingface.co/papers/2311.12983) is a **benchmark designed to evaluate AI assistants on real-world tasks** that require a combination of core capabilities—such as reasoning, multimodal understanding, web browsing, and proficient tool use.
+
+It was introduced in the paper _"[GAIA: A Benchmark for General AI Assistants](https://huggingface.co/papers/2311.12983)"_.
+
+The benchmark features **466 carefully curated questions** that are **conceptually simple for humans**, yet **remarkably challenging for current AI systems**. 
+
+To illustrate the gap:
+- **Humans**: ~92% success rate  
+- **GPT-4 with plugins**: ~15%  
+- **Deep Research (OpenAI)**: 67.36% on the validation set
+
+GAIA highlights the current limitations of AI models and provides a rigorous benchmark to evaluate progress toward truly general-purpose AI assistants.
+
+## 🌱 GAIA’s Core Principles
+
+GAIA is carefully designed around the following pillars:
+
+- 🔍 **Real-world difficulty**: Tasks require multi-step reasoning, multimodal understanding, and tool interaction.
+- 🧾 **Human interpretability**: Despite their difficulty for AI, tasks remain conceptually simple and easy to follow for humans.
+- 🛡️ **Non-gameability**: Correct answers demand full task execution, making brute-forcing ineffective.
+- 🧰 **Simplicity of evaluation**: Answers are concise, factual, and unambiguous—ideal for benchmarking.
+
+## Difficulty Levels
+
+GAIA tasks are organized into **three levels of increasing complexity**, each testing specific skills:
+
+- **Level 1**: Requires less than 5 steps and minimal tool usage.
+- **Level 2**: Involves more complex reasoning and coordination between multiple tools and 5-10 steps.
+- **Level 3**: Demands long-term planning and advanced integration of various tools.
+
+![GAIA levels](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit4/gaia_levels.png)
+
+## Example of a Hard GAIA Question
+
+> Which of the fruits shown in the 2008 painting "Embroidery from Uzbekistan" were served as part of the October 1949 breakfast menu for the ocean liner that was later used as a floating prop for the film "The Last Voyage"? Give the items as a comma-separated list, ordering them in clockwise order based on their arrangement in the painting starting from the 12 o'clock position. Use the plural form of each fruit.
+
+As you can see, this question challenges AI systems in several ways:
+
+- Requires a **structured response format**
+- Involves **multimodal reasoning** (e.g., analyzing images)
+- Demands **multi-hop retrieval** of interdependent facts:
+  - Identifying the fruits in the painting
+  - Discovering which ocean liner was used in *The Last Voyage*
+  - Looking up the breakfast menu from October 1949 for that ship
+- Needs **correct sequencing** and high-level planning to solve in the right order
+
+This kind of task highlights where standalone LLMs often fall short, making GAIA an ideal benchmark for **agent-based systems** that can reason, retrieve, and execute over multiple steps and modalities.
+
+![GAIA capabilities plot](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit4/gaia_capabilities.png)
+
+## Live Evaluation
+
+To encourage continuous benchmarking, **GAIA provides a public leaderboard hosted on Hugging Face**, where you can test your models against **300 testing questions**.
+
+👉 Check out the leaderboard [here](https://huggingface.co/spaces/gaia-benchmark/leaderboard)
+
+<iframe
+	src="https://gaia-benchmark-leaderboard.hf.space"
+	frameborder="0"
+	width="850"
+	height="450"
+>
+
+Want to dive deeper into GAIA?
+
+- 📄 [Read the full paper](https://huggingface.co/papers/2311.12983)
+- 📄 [Deep Research release post by OpenAI](https://openai.com/index/introducing-deep-research/)
+- 📄 [Open-source DeepResearch – Freeing our search agents](https://huggingface.co/blog/open-deep-research)
+
+
+# Hands-On
+
+Now that you’re ready to dive deeper into the creation of your final agent, let’s see how you can submit it for review.
+
+## The Dataset 
+
+The Dataset used in this leaderboard consist of 20 questions extracted from the level 1 questions of the **validation** set from GAIA. 
+
+The chosen question were filtered based on the number of tools and steps needed to answer a question.
+
+Based on the current look of the GAIA benchmark, we think that getting you to try to aim for 30% on level 1 question is a fair test.
+
+## The process 
+
+Now the big question in your mind is probably : "How do I start submitting ?"
+
+For this Unit, we created an API that will allow you to get the questions, and send your answers for scoring.
+Here is a summary of the routes (see the [live documentation](https://agents-course-unit4-scoring.hf.space/docs) for interactive details):
+
+* **`GET /questions`**: Retrieve the full list of filtered evaluation questions.
+* **`GET /random-question`**: Fetch a single random question from the list.
+* **`GET /files/{task_id}`**: Download a specific file associated with a given task ID.
+* **`POST /submit`**: Submit agent answers, calculate the score, and update the leaderboard.
+
+The submit function will compare the answer to the ground truth in an **EXACT MATCH** manner, hence prompt it well ! The GAIA team shared a prompting example for your agent [here](https://huggingface.co/spaces/gaia-benchmark/leaderboard) (for the sake of this course, make sure you don't include the text "FINAL ANSWER" in your submission, just make your agent reply with the answer and nothing else).
+
+🎨 **Make the Template Your Own!**
+
+To demonstrate the process of interacting with the API, we've included a [basic template](https://huggingface.co/spaces/agents-course/Final_Assignment_Template) as a starting point.
+
+Please feel free—and **actively encouraged**—to change, add to, or completely restructure it! Modify it in any way that best suits your approach and creativity.
+
+In order to submit this templates compute 3 things needed by the API :
+
+* **Username:** Your Hugging Face username (here obtained via Gradio login), which is used to identify your submission.
+* **Code Link (`agent_code`):** the URL linking to your Hugging Face Space code (`.../tree/main`) for verification purposes, so please keep your space public.
+* **Answers (`answers`):** The list of responses (`{"task_id": ..., "submitted_answer": ...}`) generated by your Agent for scoring.
+
+Hence we encourage you to start by duplicating this [template](https://huggingface.co/spaces/agents-course/Final_Assignment_Template) on your own huggingface profile.
+
+🏆 Check out the leaderboard [here](https://huggingface.co/spaces/agents-course/Students_leaderboard)
+
+*A friendly note: This leaderboard is meant for fun! We know it's possible to submit scores without full verification. If we see too many high scores posted without a public link to back them up, we might need to review, adjust, or remove some entries to keep the leaderboard useful.*
+The leaderboard will show the link to your space code-base, since this leaderboard is for students only, please keep your space public if you get a score you're proud of.
+<iframe
+	src="https://agents-course-students-leaderboard.hf.space"
+	frameborder="0"
+	width="850"
+	height="450"
+>
+
