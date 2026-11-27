@@ -32,37 +32,25 @@ def search_tool(query: str) -> str:
 
 @tool
 def calculator_tool(
-    a: float, 
-    b: float, 
-    operation: Literal["add", "subtract", "multiply", "divide", "power", "modulo"]
-    ) -> float | str:
+    code: str
+    ) -> str:
     """
-    Performs basic arithmetic operations on two numbers.
+    Performs written code for arithmetic expressions and returns a deterministic answer 
     
+    Arg:
+        code: python code that ran to complete calculation
+    IMPORTANT: You MUST assign the final calculated value to a variable named
+    `result`.
+    Example: `result = (25 * 4)`
+
     Args:
-        a: The first number.
-        b: The second number.
-        operation: The operation to perform. Must be one of: 
-                   'add', 'subtract', 'multiply', 'divide', 'power', 'modulo'.
+        code: Valid Python code that assigns the final answer to `result`.
     """
-    operations = {
-        "add": operator.add,
-        "subtract": operator.sub,
-        "multiply": operator.mul,
-        "divide": operator.truediv,
-        "power": operator.pow,
-        "modulo": operator.mod,
-    }
-    operation = operation.strip().lower()
 
-    if operation not in operations:
-        return f"Error: Unsupported operation '{operation}'. Choose from {list(operations.keys())}."
-    
-    if operation in ("divide", "modulo") and b == 0:
-        return "Error: Division by zero is undefined."
-
-    try:
-        return operations[operation](a, b)
+    local_scope = {}
+    try: 
+        exec(code, {}, local_scope)
+        return f"The answer is {str(local_scope['result'])}"
     except Exception as e:
         return f"Calculation error: {str(e)}"
 
