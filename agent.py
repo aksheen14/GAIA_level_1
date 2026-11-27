@@ -5,10 +5,11 @@ from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
 from langgraph.graph import START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
-from langchain_community.tools import DuckDuckGoSearchRun
+from langchain_community.tools import DuckDuckGoSearchResults
 from langchain_community.tools.wikipedia.tool import WikipediaQueryRun
 from langchain_community.utilities.wikipedia import WikipediaAPIWrapper
-
+import BeautifulSoup
+import requests
 import subprocess
 import sys
 #from dotenv import load_dotenv
@@ -24,15 +25,23 @@ class AgentState(TypedDict):
 
 # --- 2. Tools ---
 
-search = DuckDuckGoSearchRun()
+search_results = DuckDuckGoSearchResults(
+    max_results=3,
+    output_format="list",
+)
 @tool
-def search_tool(query: str) -> str:
-    """Search the web using DuckDuckGo for up-to-date information."""
+def search_tool(query: str) -> list:
+    """Search the web using DuckDuckGo for up-to-date information.
+    
+    Arg: 
+        query: A structured query
+        
+    Returns: Each result's title, snippet and link in an list"""
     try: 
-        result = search.invoke(query)
+        results = search_results.invoke(query)
     except Exception as e:
-        result = f"DuckDuckGO search tool keeps failing because {e}"
-    return result
+        return f"DuckDuckGO search tool keeps failing because {e}"
+    return results
 
 @tool
 def python_tool(code: str) -> str:
@@ -61,11 +70,11 @@ def python_tool(code: str) -> str:
         )
         if completed.returncode == 0:
             if completed.stdout:
-                return completed.stdout
+                return completed.stdout.strip()
             else:
                 return "No output. Did you forget to print() the answer?"
         else:
-            return completed.stderr
+            return f"completed.stdout: {completed.stdout}, completed.stderr: {completed.stderr}"
         
     except subprocess.TimeoutExpired:
         return "Error: code timed out after 10 seconds"
@@ -94,17 +103,51 @@ def wikipedia_tool(query: str) -> str:
         return f"Wikipedia search tool keeps failing because {e}"
 
 
+# 1. Cut it off: text[:8000]
+
+# Keep the first N characters. This takes one line and costs nothing.
+# The weakness: the answer may come after the cut. A discography section is usually far down the article, so it may well be cut off.
+
+# 2. Keyword window (no embeddings)
+
+# Give the tool a second argument, such as keyword: str. Find where that word appears in the text and return a few hundred characters around each match.
+# The model chooses the keyword, for example "Discography" or "2005".
+# This is cheap and fast, and it works well when the answer contains a predictable word.
 
 
+@tool
+def web_page_tool(URL: str) -> str:
+    """Reads full text of a page at a link. 
+    Links are in the list returned by search_tool.
+    Best results are returned when search_tool is used first.
+    
+    Arg:
+        str: A valid link 
 
-# @tool
-# def fetch_a_web_page_tool(query: str) -> str:
-#     """____"""
-#     try: 
-#         result = search.invoke(query)
-#     except Exception as e:
-#         result = f"fetch a_web_page_tool keeps failing because {e}"
-#     return result
+    Output: 
+        str: text
+    """
+    try:
+        try: 
+            result = requests.get(URL, timeout=15, header=User_Agent)
+            result.raise_for_status()
+
+        except Exception as e:
+            return f"Error: page took too long to load. {e}"
+        try: 
+            if result.headers.get("Content-Type") not in "HTML":
+                requests.exceptions.InvalidURL
+        except Exception as e:
+            return f"Error: page took too long to load. {e}"
+
+        soup = BeautifulSoup(result.text, "html.parser")
+        soup.decompose()
+        soup.get_text(separator="\n")
+        soup.splitlines()
+
+    except Exception as e:
+        result = f"web_page_tool keeps failing because {e}"
+    return result
 
 # @tool
 # def download_tool(query: str) -> str:
