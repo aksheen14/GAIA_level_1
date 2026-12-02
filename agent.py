@@ -15,7 +15,6 @@ from bs4 import BeautifulSoup
 from pathlib import Path
 import re
 import tempfile
-from pathlib import Path
 
 DEFAULT_API_URL = "https://agents-course-unit4-scoring.hf.space"
 
@@ -140,60 +139,60 @@ def web_page_tool(URL: str) -> str:
         str: text
     """
     try:
-        try: 
-            result = requests.get(URL, timeout=15, header=User_Agent)
-            result.raise_for_status()
+        HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; my-agent/1.0)"}
 
-        except Exception as e:
-            return f"Error: page took too long to load. {e}"
-        try: 
-            if result.headers.get("Content-Type") not in "HTML":
-                requests.exceptions.InvalidURL
-        except Exception as e:
-            return f"Error: page took too long to load. {e}"
+        response = requests.get(url, headers=HEADERS, timeout=15)
+        response.raise_for_status()          # turns 404 / 500 into an HTTPError
+    except requests.exceptions.Timeout:
+        return "Error: the page took longer than 15 seconds to load."
+    except requests.exceptions.HTTPError:
+        return f"Error: the server returned status {response.status_code}."
+    except requests.exceptions.RequestException as e:
+        # parent of all requests errors: bad URL, missing https://, no connection...
+        return f"Error: could not fetch the page ({type(e).__name__}: {e})."
 
+    try: 
         soup = BeautifulSoup(result.text, "html.parser")
         soup.decompose()
         soup.get_text(separator="\n")
         soup.splitlines()
-
     except Exception as e:
         result = f"web_page_tool keeps failing because {e}"
     return result
 
 @tool
 def download_tool(task_id: str) -> str:
-    """Downloads a file from a URL and saves it to output_path.
+    """Downloads a file from a task id and saves it to target.
 
     Args:
-        url: The HTTP/HTTPS URL of the file to download.
-        output_path: Local destination path where the file will be saved.
+       task_id: given Task_id from the GAIA question.
 
     Returns:
-        A status message with the saved file path and byte size.
+        A status message with original url, saved file path, and byte size.
     """
     url = f"{DEFAULT_API_URL}/files/{task_id}"     
     try: 
-        target = Path(tempfile.gettempdir()) / "avon_downloads"
-        target.mkdir(parents=True, exist_ok=True)
-
-        disposition = resp.headers.get("Content-Disposition", "")
-        match = re.search(r'filename="?([^";]+)"?', disposition)
-        filename = match.group(1) if match else task_id
-        target = target / Path(filename).name
-
         with requests.get(url, stream=True, timeout=30) as resp:
             resp.raise_for_status()
+            target = Path(tempfile.gettempdir()) / "avon_downloads"
+            target.mkdir(parents=True, exist_ok=True)
+
+            disposition = resp.headers.get("Content-Disposition", "")
+            match = re.search(r'filename="?([^";]+)"?', disposition)
+            filename = match.group(1) if match else task_id
+            target = target / Path(filename).name
+
+        
             with target.open("wb") as f:
                 for chunk in resp.iter_content(chunk_size=8192):
                     if chunk:
                         f.write(chunk)
     except requests.exceptions.HTTPError:
-            return f"Error: no file found for task_id {task_id} (status {resp.status_code})."
+        return f"Error: no file found for task_id {task_id} (status {resp.status_code})."
     except requests.exceptions.RequestException as e:
         return f"Error: download failed ({type(e).__name__}: {e})."
 
-    return f"Saved {url} to {target} ({target.stat().st_size} bytes)"   # 5. tell the model where it is
+    return f"Saved to {target} ({target.stat().st_size} bytes)"   # 5. tell the model where it is
 
 # @tool
 # def vision_model_tool(query: str) -> str:
