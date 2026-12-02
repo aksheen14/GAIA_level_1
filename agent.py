@@ -163,8 +163,9 @@ def web_page_tool(URL: str) -> str:
         lines = [line.strip() for line in text.splitlines()]   
         clean = "\n".join(line for line in lines if line)     
 
-        if clean.len() >= 8000:
-            clean = clean[:8000].append("Cut down to 8000 chars")
+        original_length = len(clean)
+        if original_length >= 8000:
+            clean = clean[:8000] + f"\nCut down from {original_length} to 8000 chars"
     except Exception as e:
         return f"web_page_tool keeps failing because {e}"
     return clean
