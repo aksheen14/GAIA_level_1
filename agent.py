@@ -17,6 +17,8 @@ import re
 import tempfile
 
 DEFAULT_API_URL = "https://agents-course-unit4-scoring.hf.space"
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; my-agent/1.0)"}
+
 
 
 #from dotenv import load_dotenv
@@ -132,14 +134,13 @@ def web_page_tool(URL: str) -> str:
     Links are in the list returned by search_tool.
     Best results are returned when search_tool is used first.
     
-    Arg:
-        str: A valid link 
+    Args:
+        URL: the full page address starting with https://
 
     Output: 
         str: text
     """
     try:
-        HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; my-agent/1.0)"}
 
         response = requests.get(URL, headers=HEADERS, timeout=15)
         response.raise_for_status()          # turns 404 / 500 into an HTTPError
@@ -151,15 +152,19 @@ def web_page_tool(URL: str) -> str:
         # parent of all requests errors: bad URL, missing https://, no connection...
         return f"Error: could not fetch the page ({type(e).__name__}: {e})."
 
+    if "text/html" not in response.headers.get("Content-Type", ""):
+        return "Error: content type is not in text or html format"
     try: 
+
         soup = BeautifulSoup(response.text, "html.parser")
-        for tag in soup.find_all(["script", "style", "nav", "footer", "header"]):     # 2. find the parts you don't want...
+        for tag in soup.find_all(["script", "style", "nav", "footer", "header"]):    
             tag.decompose()                              
         text = soup.get_text(separator="\n")
-        lines = [line.strip() for line in text.splitlines()]   # 4. tidy it up:
-        clean = "\n".join(line for line in lines if line)      #    strip each line, drop empty ones
+        lines = [line.strip() for line in text.splitlines()]   
+        clean = "\n".join(line for line in lines if line)     
 
-
+        if clean.len() >= 8000:
+            clean = clean[:8000].append("Cut down to 8000 chars")
     except Exception as e:
         return f"web_page_tool keeps failing because {e}"
     return clean
