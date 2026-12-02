@@ -8,11 +8,12 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_community.tools import DuckDuckGoSearchResults
 from langchain_community.tools.wikipedia.tool import WikipediaQueryRun
 from langchain_community.utilities.wikipedia import WikipediaAPIWrapper
-import BeautifulSoup
 import requests
 import subprocess
 import sys
 from bs4 import BeautifulSoup
+from pathlib import Path
+
 #from dotenv import load_dotenv
 #import os
 #load_dotenv()  
@@ -154,14 +155,30 @@ def web_page_tool(URL: str) -> str:
         result = f"web_page_tool keeps failing because {e}"
     return result
 
-# @tool
-# def download_tool(query: str) -> str:
-#     """____"""
-#     try: 
-#         result = search.invoke(query)
-#     except Exception as e:
-#         result = f"fetch a_web_page_tool keeps failing because {e}"
-#     return result
+@tool
+def download_tool(url: str, output_path: str) -> str:
+    """Downloads a file from a URL and saves it to output_path.
+
+    Args:
+        url: The HTTP/HTTPS URL of the file to download.
+        output_path: Local destination path where the file will be saved.
+
+    Returns:
+        A status message with the saved file path and byte size.
+    """
+    
+    try: 
+        target = Path(output_path)
+        target.parent.mkdir()
+        with requests.get(url, stream=True, timeout=30) as resp:
+            resp.raise_for_status()
+            with target.open("wb") as f:
+                for chunk in resp.iter_content(chunk_size=8192):
+                    if chunk:
+                        f.write(chunk)
+    except Exception as e:
+        result = f"fetch a_web_page_tool keeps failing because {e}"
+    return result
 
 # @tool
 # def vision_model_tool(query: str) -> str:
