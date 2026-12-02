@@ -13,6 +13,12 @@ import subprocess
 import sys
 from bs4 import BeautifulSoup
 from pathlib import Path
+import re
+import tempfile
+from pathlib import Path
+
+DEFAULT_API_URL = "https://agents-course-unit4-scoring.hf.space"
+
 
 #from dotenv import load_dotenv
 #import os
@@ -156,7 +162,7 @@ def web_page_tool(URL: str) -> str:
     return result
 
 @tool
-def download_tool(url: str, output_path: str) -> str:
+def download_tool(task_id: str) -> str:
     """Downloads a file from a URL and saves it to output_path.
 
     Args:
@@ -166,19 +172,28 @@ def download_tool(url: str, output_path: str) -> str:
     Returns:
         A status message with the saved file path and byte size.
     """
-    
+    url = f"{DEFAULT_API_URL}/files/{task_id}"     
     try: 
-        target = Path(output_path)
-        target.parent.mkdir()
+        target = Path(tempfile.gettempdir()) / "avon_downloads"
+        target.mkdir(parents=True, exist_ok=True)
+
+        disposition = resp.headers.get("Content-Disposition", "")
+        match = re.search(r'filename="?([^";]+)"?', disposition)
+        filename = match.group(1) if match else task_id
+        target = target / Path(filename).name
+
         with requests.get(url, stream=True, timeout=30) as resp:
             resp.raise_for_status()
             with target.open("wb") as f:
                 for chunk in resp.iter_content(chunk_size=8192):
                     if chunk:
                         f.write(chunk)
-    except Exception as e:
-        result = f"fetch a_web_page_tool keeps failing because {e}"
-    return result
+    except requests.exceptions.HTTPError:
+            return f"Error: no file found for task_id {task_id} (status {resp.status_code})."
+    except requests.exceptions.RequestException as e:
+        return f"Error: download failed ({type(e).__name__}: {e})."
+
+    return f"Saved {url} to {target} ({target.stat().st_size} bytes)"   # 5. tell the model where it is
 
 # @tool
 # def vision_model_tool(query: str) -> str:
@@ -208,7 +223,7 @@ def download_tool(url: str, output_path: str) -> str:
 #         result = f"fetch a_web_page_tool keeps failing because {e}"
 #     return result
 
-tools = [search_tool, python_tool, wikipedia_tool]
+tools = [search_tool, python_tool, wikipedia_tool, download_tool, web_page_tool]
 
 
 # --- 3. LLM Setup ---
