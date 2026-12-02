@@ -141,7 +141,7 @@ def web_page_tool(URL: str) -> str:
     try:
         HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; my-agent/1.0)"}
 
-        response = requests.get(url, headers=HEADERS, timeout=15)
+        response = requests.get(URL, headers=HEADERS, timeout=15)
         response.raise_for_status()          # turns 404 / 500 into an HTTPError
     except requests.exceptions.Timeout:
         return "Error: the page took longer than 15 seconds to load."
@@ -152,13 +152,13 @@ def web_page_tool(URL: str) -> str:
         return f"Error: could not fetch the page ({type(e).__name__}: {e})."
 
     try: 
-        soup = BeautifulSoup(result.text, "html.parser")
+        soup = BeautifulSoup(response.text, "html.parser")
         soup.decompose()
         soup.get_text(separator="\n")
         soup.splitlines()
     except Exception as e:
-        result = f"web_page_tool keeps failing because {e}"
-    return result
+        return f"web_page_tool keeps failing because {e}"
+    return soup
 
 @tool
 def download_tool(task_id: str) -> str:
