@@ -153,7 +153,7 @@ def web_page_tool(URL: str) -> str:
 
     try: 
         soup = BeautifulSoup(response.text, "html.parser")
-        for tag in soup.find_all(["nav", "footer"]):     # 2. find the parts you don't want...
+        for tag in soup.find_all(["script", "style", "nav", "footer", "header"]):     # 2. find the parts you don't want...
             tag.decompose()                              
         text = soup.get_text(separator="\n")
         lines = [line.strip() for line in text.splitlines()]   # 4. tidy it up:
