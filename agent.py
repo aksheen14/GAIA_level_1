@@ -12,6 +12,7 @@ import BeautifulSoup
 import requests
 import subprocess
 import sys
+from bs4 import BeautifulSoup
 #from dotenv import load_dotenv
 #import os
 #load_dotenv()  
@@ -37,6 +38,10 @@ def search_tool(query: str) -> list:
         query: A structured query
         
     Returns: Each result's title, snippet and link in an list"""
+    # Minor: it says -> list but returns a string when there's an 
+    # error. Use -> str and turn the list into readable text, 
+    # for example one line per result with the title, link and snippet. 
+    # The model reads it more easily, and every path returns the same type.
     try: 
         results = search_results.invoke(query)
     except Exception as e:
