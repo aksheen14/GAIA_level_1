@@ -153,12 +153,16 @@ def web_page_tool(URL: str) -> str:
 
     try: 
         soup = BeautifulSoup(response.text, "html.parser")
-        soup.decompose()
-        soup.get_text(separator="\n")
-        soup.splitlines()
+        for tag in soup.find_all(["nav", "footer"]):     # 2. find the parts you don't want...
+            tag.decompose()                              
+        text = soup.get_text(separator="\n")
+        lines = [line.strip() for line in text.splitlines()]   # 4. tidy it up:
+        clean = "\n".join(line for line in lines if line)      #    strip each line, drop empty ones
+
+
     except Exception as e:
         return f"web_page_tool keeps failing because {e}"
-    return soup
+    return clean
 
 @tool
 def download_tool(task_id: str) -> str:
