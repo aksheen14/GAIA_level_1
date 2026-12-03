@@ -153,7 +153,7 @@ def web_page_tool(URL: str) -> str:
         return f"Error: could not fetch the page ({type(e).__name__}: {e})."
 
     if "text/html" not in response.headers.get("Content-Type", ""):
-        return "Error: content type is not in text or html format"
+        return "Error: this URL is application/pdf, not a web page"
     try: 
 
         soup = BeautifulSoup(response.text, "html.parser")
