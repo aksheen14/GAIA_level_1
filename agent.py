@@ -15,16 +15,17 @@ from bs4 import BeautifulSoup
 from pathlib import Path
 import re
 import tempfile
+from dotenv import load_dotenv
+import os
+
 
 DEFAULT_API_URL = "https://agents-course-unit4-scoring.hf.space"
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; my-agent/1.0)"}
 
 
 
-#from dotenv import load_dotenv
-#import os
-#load_dotenv()  
-#HF_TOKEN = os.getenv("HF_TOKEN")
+load_dotenv()  
+HF_TOKEN = os.getenv("HF_TOKEN")
 
 
 # --- 1. Agent State ---
@@ -272,8 +273,11 @@ class Avon:
         self.graph = builder.compile()
         print("Avon initialized.")
 
-    def __call__(self, question: str, task_id: int, file_name: str) -> str:
+    def __call__(self, question: str, task_id: str, file_name: str) -> str:
         print(f"Avon has received question (first 50 chars): {question[:50]}...")
+        question = question + f" This question's task_id is: {task_id}."
+        if file_name:
+            question = question + f" This question has an attached file: {file_name}."
         initial_state = {"messages": [HumanMessage(content=question)]}
         result = self.graph.invoke(initial_state)
         final_answer = result["messages"][-1].content

@@ -8,3 +8,5 @@ langgraph
 ddgs
 wikipedia
 beautifulsoup4
+python-dotenv
+openpyxl
