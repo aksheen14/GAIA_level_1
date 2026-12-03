@@ -272,7 +272,7 @@ class Avon:
         self.graph = builder.compile()
         print("Avon initialized.")
 
-    def __call__(self, question: str) -> str:
+    def __call__(self, question: str, task_id: int, file_name: str) -> str:
         print(f"Avon has received question (first 50 chars): {question[:50]}...")
         initial_state = {"messages": [HumanMessage(content=question)]}
         result = self.graph.invoke(initial_state)
