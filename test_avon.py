@@ -1,6 +1,6 @@
 from dotenv import load_dotenv
 import os
-from agent import Avon, download_tool
+from agent import Avon, download_file, build_message
 import requests
 from langchain_core.messages import HumanMessage
 
@@ -31,12 +31,10 @@ def test1_avon():
 
     print("about to create Avon")
     agent = Avon()
-    question_text = question_text + f" This question's task_id is: {task_id}."
-    if file_name:
-        question_text = question_text + f" This question has an attached file: {file_name}. Use download_tool with the task_id."
-    
+    question_text = agent.build_message(question_text, task_id, file_name)
+
     initial_state = {"messages": [HumanMessage(content=question_text)]}
-    for step in agent.graph.stream(initial_state, config={"recursion_limit": 5}, stream_mode="updates"):
+    for step in agent.graph.stream(initial_state, config={"recursion_limit": 15}, stream_mode="updates"):
         for node_name, update in step.items():
             for message in update["messages"]:
                 print(f"--- {node_name} | {message.type}")
@@ -46,8 +44,12 @@ def test1_avon():
 
 
 def test_download():
-    print("testing download " + download_tool.invoke({"task_id": "f918266a-b3e0-4914-865d-4faa564f1aef"}))
+    item = {"task_id": "f918266a-b3e0-4914-865d-4faa564f1aef",
+        "question": "What is the final numeric output from the attached Python code?",
+        "file_name": "f918266a-b3e0-4914-865d-4faa564f1aef.py"}
 
+    task_id = item["task_id"]    
+    print(f"testing download: {download_file(task_id)}")
 
 if __name__ == "__main__":
     test_download()

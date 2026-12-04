@@ -36,6 +36,25 @@ NO_TOOL_YET = (
     "There is no tool for {suffix} files yet, so you cannot open this file. "
     "Answer as best you can from the question alone."
 )
+def build_message(self, question: str, task_id: str, file_name: str | None) -> str:
+    """Return the text sent to the model: the question, plus a note about any attached file."""
+    if not file_name:
+        return question
+
+    try:
+        path = download_file(task_id)
+    except Exception as e:
+        return (
+            f"{question}\n\n"
+            f"Note: this question has an attached file ({file_name}), "
+            f"but it could not be downloaded: {e}"
+        )
+
+    return (
+        f"{question}\n\n"
+        f"Note: the attached file ({file_name}) has been downloaded to {path}. "
+        f"{file_instructions(path)}"
+    )
 
 
 def file_instructions(path: str) -> str:
@@ -201,8 +220,8 @@ def download_file(task_id: str) -> str:
     Returns:
         saved file path
     """
-    url = f"{DEFAULT_API_URL}/files/{task_id}"     
-    try: 
+    url = f"{DEFAULT_API_URL}/files/{task_id}"      
+    try:
         with requests.get(url, stream=True, timeout=30) as resp:
             resp.raise_for_status()
             target = Path(tempfile.gettempdir()) / "avon_downloads"
@@ -218,12 +237,10 @@ def download_file(task_id: str) -> str:
                 for chunk in resp.iter_content(chunk_size=8192):
                     if chunk:
                         f.write(chunk)
-    except requests.exceptions.HTTPError:
-        return f"Error: no file found for task_id {task_id} (status {resp.status_code})."
-    except requests.exceptions.RequestException as e:
-        return f"Error: download failed ({type(e).__name__}: {e})."
+    except Exception as e:
+        return f"download_file keeps failing because {e}"
 
-    return target   # 5. tell the model where it is
+    return str(target)   # 5. tell the model where it is
 
 # @tool
 # def vision_model_tool(query: str) -> str:
@@ -253,7 +270,7 @@ def download_file(task_id: str) -> str:
 #         result = f"fetch a_web_page_tool keeps failing because {e}"
 #     return result
 
-tools = [search_tool, python_tool, wikipedia_tool, download_tool, web_page_tool]
+tools = [search_tool, python_tool, wikipedia_tool, web_page_tool]
 
 
 # --- 3. LLM Setup ---
@@ -295,12 +312,8 @@ class Avon:
 
     def __call__(self, question: str, task_id: str, file_name: str) -> str:
         print(f"Avon has received question (first 50 chars): {question[:50]}...")
-        question = question + f" This question's task_id is: {task_id}."
-        if file_name:
-            file_path = download_file(task_id)
-            question = question + f" This question has an attached file: {file_name} saved at {file_path}"
-            file_instructions(file_path)
-
+        question = self.build_message(question, task_id, file_name)
+        
         initial_state = {"messages": [HumanMessage(content=question)]}
         result = self.graph.invoke(initial_state)
         final_answer = result["messages"][-1].content
