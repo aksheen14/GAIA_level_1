@@ -22,6 +22,27 @@ import os
 DEFAULT_API_URL = "https://agents-course-unit4-scoring.hf.space"
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; my-agent/1.0)"}
 
+# --- File-type instructions for attached files ---
+FILE_INSTRUCTIONS = {
+    ".py": 'Run it with python_tool using this code: import runpy; runpy.run_path(r"{path}", run_name="__main__")',
+    ".xlsx": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_excel(r"{path}"); print(df)',
+    ".xls": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_excel(r"{path}"); print(df)',
+    ".csv": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_csv(r"{path}"); print(df)',
+    ".txt": 'Read it with python_tool: print(open(r"{path}", encoding="utf-8").read())',
+    ".json": 'Read it with python_tool: print(open(r"{path}", encoding="utf-8").read())',
+}
+
+NO_TOOL_YET = (
+    "There is no tool for {suffix} files yet, so you cannot open this file. "
+    "Answer as best you can from the question alone."
+)
+
+
+def file_instructions(path: str) -> str:
+    """Return the instruction text for opening a downloaded file, based on its extension."""
+    suffix = Path(path).suffix.lower()
+    template = FILE_INSTRUCTIONS.get(suffix, NO_TOOL_YET)
+    return template.format(path=path, suffix=suffix or "this type of")
 
 
 load_dotenv()  
@@ -171,15 +192,14 @@ def web_page_tool(URL: str) -> str:
         return f"web_page_tool keeps failing because {e}"
     return clean
 
-@tool
-def download_tool(task_id: str) -> str:
+def download_file(task_id: str) -> str:
     """Downloads a file from a task id and saves it to target.
 
     Args:
        task_id: given Task_id from the GAIA question.
 
     Returns:
-        A status message with original url, saved file path, and byte size.
+        saved file path
     """
     url = f"{DEFAULT_API_URL}/files/{task_id}"     
     try: 
@@ -203,7 +223,7 @@ def download_tool(task_id: str) -> str:
     except requests.exceptions.RequestException as e:
         return f"Error: download failed ({type(e).__name__}: {e})."
 
-    return f"Saved to {target} ({target.stat().st_size} bytes)"   # 5. tell the model where it is
+    return target   # 5. tell the model where it is
 
 # @tool
 # def vision_model_tool(query: str) -> str:
@@ -277,7 +297,10 @@ class Avon:
         print(f"Avon has received question (first 50 chars): {question[:50]}...")
         question = question + f" This question's task_id is: {task_id}."
         if file_name:
-            question = question + f" This question has an attached file: {file_name}. Use download_tool with the task_id."
+            file_path = download_file(task_id)
+            question = question + f" This question has an attached file: {file_name} saved at {file_path}"
+            file_instructions(file_path)
+
         initial_state = {"messages": [HumanMessage(content=question)]}
         result = self.graph.invoke(initial_state)
         final_answer = result["messages"][-1].content

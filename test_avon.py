@@ -36,7 +36,7 @@ def test1_avon():
         question_text = question_text + f" This question has an attached file: {file_name}. Use download_tool with the task_id."
     
     initial_state = {"messages": [HumanMessage(content=question_text)]}
-    for step in agent.graph.stream(initial_state, config={"recursion_limit": 25}, stream_mode="updates"):
+    for step in agent.graph.stream(initial_state, config={"recursion_limit": 5}, stream_mode="updates"):
         for node_name, update in step.items():
             for message in update["messages"]:
                 print(f"--- {node_name} | {message.type}")
@@ -46,7 +46,7 @@ def test1_avon():
 
 
 def test_download():
-    print(download_tool.invoke({"task_id": "f918266a-b3e0-4914-865d-4faa564f1aef"}))
+    print("testing download " + download_tool.invoke({"task_id": "f918266a-b3e0-4914-865d-4faa564f1aef"}))
 
 
 if __name__ == "__main__":
