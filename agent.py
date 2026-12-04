@@ -104,7 +104,7 @@ def python_tool(code: str) -> str:
             [sys.executable, "-c", code],  # run this code with the same Python that's running your agent
             capture_output=True,           # collect what it prints (stdout) and its errors (stderr)
             text=True,                     # get strings back instead of bytes
-            timeout=30,                    # stop after 10 seconds
+            timeout=30,                    # stop after 30 seconds
         )
         if completed.returncode == 0:
             if completed.stdout:
@@ -127,9 +127,11 @@ def _page_text(url: str) -> str:
         raise ValueError(f"this URL is {content_type or 'an unknown type'}, not a web page")
 
     soup = BeautifulSoup(response.text, "html.parser")
+    for tag in soup.select("sup.reference, span.mw-editsection"):
+        tag.decompose()
     for tag in soup.find_all(["script", "style", "nav", "footer", "header"]):
         tag.decompose()
-    text = soup.get_text(separator="\n")
+    text = soup.get_text()
     lines = [line.strip() for line in text.splitlines()]
     return "\n".join(line for line in lines if line)
 
@@ -309,9 +311,9 @@ def assistant(state: AgentState):
             "- If the question asks for a specific format (for example 'first name only', "
             "'rounded to the nearest thousand', 'in alphabetical order', or 'no whitespace'), "
             "follow it exactly; it overrides the rules above.\n"
-            "After a search, open the most relevant result with web_page_tool rather than "
+            "- After a search, open the most relevant result with web_page_tool rather than "
             "searching again with slightly different words.\n"
-            "If a tool returns the same error twice, try a different tool or approach."
+            "- If a tool returns the same error twice, try a different tool or approach."
         )
     )
     response = chat_with_tools.invoke([sys_msg] + state["messages"])
