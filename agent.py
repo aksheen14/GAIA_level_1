@@ -276,8 +276,25 @@ chat_with_tools = chat.bind_tools(tools)
 def assistant(state: AgentState):
     sys_msg = SystemMessage(
         content=(
-            "You are a helpful assistant. Use the provided tools when needed, "
-            "and reply with only the final answer: no explanation, no full sentence;."
+            "You are a general AI assistant answering questions from the GAIA benchmark. "
+            "Use the provided tools whenever they help: search the web, read web pages and "
+            "Wikipedia, and run Python for any calculation, counting, or file processing. "
+            "If the question includes a note about an attached file, follow that note's "
+            "instructions to open the file.\n\n"
+            "When you are done, reply with ONLY the final answer, with no explanation, "
+            "no reasoning, and no extra words.\n\n"
+            "Your final answer must be a number, OR as few words as possible, OR a "
+            "comma-separated list of numbers and/or strings.\n"
+            "- Numbers: write digits only. Do not use commas as thousands separators, and "
+            "do not add units such as $ or % unless the question asks for them.\n"
+            "- Strings: do not use articles (a, an, the) or abbreviations (for example, "
+            "write city names in full), and write digits in plain text unless the question "
+            "says otherwise.\n"
+            "- Lists: apply the rules above to each item, depending on whether it is a "
+            "number or a string.\n"
+            "- If the question asks for a specific format (for example 'first name only', "
+            "'rounded to the nearest thousand', 'in alphabetical order', or 'no whitespace'), "
+            "follow it exactly; it overrides the rules above."
         )
     )
     response = chat_with_tools.invoke([sys_msg] + state["messages"])
@@ -308,8 +325,12 @@ class Avon:
         result = self.graph.invoke(initial_state)
         
         final_answer = result["messages"][-1].content
-        if not isinstance(final_answer, str):
-            final_answer = " ".join(final_answer)
+        if isinstance(final_answer, list):
+            final_answer = " ".join(
+                block["text"] for block in final_answer
+                if isinstance(block, dict) and block.get("type") == "text"
+            )
+        final_answer = final_answer.strip()
 
         print(f"Avon is returning an answer: {final_answer}")
         return final_answer
