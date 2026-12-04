@@ -7,7 +7,7 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_community.tools import DuckDuckGoSearchResults
 from langchain_community.utilities import DuckDuckGoSearchAPIWrapper
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langgraph.errors import GraphRecursionError   # with the other imports at the top
+from langgraph.errors import GraphRecursionError  
 
 import requests
 import subprocess
@@ -412,11 +412,15 @@ class Avon:
         if not final_answer:
             if getattr(last, "tool_calls", None):
                 messages = messages[:-1]   # drop the unanswered tool call; Gemini rejects it without a result
-            retry = chat.invoke(
-                messages + [HumanMessage(content="Give your best final answer now. Reply with only the answer.")]
-            )
-            final_answer = extract_text(retry.content).strip()
-
+            try:
+                retry = chat.invoke(
+                    messages + [HumanMessage(content="Give your best final answer now. Reply with only the answer.")]
+                )       
+                final_answer = extract_text(retry.content).strip()
+            except Exception as e:
+                print(f"Fallback failed: {e}")
+                final_answer = ""
+            
         final_answer = final_answer.rstrip(".")
         print(f"Avon is returning an answer: {final_answer}")
         return final_answer
