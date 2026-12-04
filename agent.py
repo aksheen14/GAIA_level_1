@@ -70,7 +70,7 @@ search_results = DuckDuckGoSearchResults(
     api_wrapper=api_wrapper
 )
 @tool
-def search_tool(query: str) -> list:
+def search_tool(query: str) -> list | str:
     """Search the web using DuckDuckGo for up-to-date information.
     
     Arg: 
@@ -401,10 +401,8 @@ class Avon:
                 + [HumanMessage(content="Give your best final answer now. Reply with only the answer.")]
             )
             final_answer = extract_text(retry.content).strip()
-            final_answer = final_answer.rstrip(".")
-
-
-                
+        
+        final_answer = final_answer.rstrip(".")
         print(f"Avon is returning an answer: {final_answer}")
         return final_answer
 
