@@ -3,3 +3,5 @@ playground.py
 .venv/
 __pycache__/
 *.log
+save_questions.py
+questions.json
