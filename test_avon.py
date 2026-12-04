@@ -6,19 +6,6 @@ import json
 load_dotenv()  
 DEFAULT_API_URL = "https://agents-course-unit4-scoring.hf.space"
 
-# TEST_CASES = {
-#     # "python_file":      "f918266a-b3e0-4914-865d-4faa564f1aef",  # #11 .py file (already passing)
-#     # "excel":            "7bd855d8-463d-4ed5-93ca-5fe35145f733",  # #18 .xlsx: download, then pandas
-#     # "python_reasoning": "6f37996b-2ac7-44b0-8e68-6d28256631b4",  # #5 operation table: model should write Python
-#     # "wikipedia":        "8e867cd7-cff9-4e6c-867a-ff5ddc2550be",  # #0 Mercedes Sosa: summary vs full article
-#     # "search_and_read":  "305ac316-eef6-4446-960a-92d80d542f82",  # #10 Polish actor: search, then page, "first name only"
-#     # "list_format":      "3cef3a44-215e-4aed-8e3b-b1e3f08063b7",  # #8 grocery list: alphabetised, comma-separated
-#     "audio":     "99c9cc74-fdc8-46c6-8f8d-3ce2d3bfeea3",  # strawberry pie .mp3 (transcript)
-#     "audio_2":   "1f975693-876d-457b-a649-393859e79bf3",  # calculus pages .mp3
-#     "youtube":   "9d191bce-651d-4746-be2d-7ef8ecadb9c2",  # Teal'c: spoken answer
-#     # "image":   "cca530fc-4052-43b2-b130-b30968d8aa44",  # chess position .png   
-# }
-
 with open("questions.json", encoding="utf-8") as f:
     QUESTIONS = {q["task_id"]: q for q in json.load(f)}   # look up a question by its task_id
 
@@ -61,13 +48,11 @@ def run_one(item):
 
 
 if __name__ == "__main__":
-    # output = {}
-    # for label, task_id in TEST_CASES.items():
-    #     print(f"\n========== {label} ==========")
-    #     output[label] = run_one(QUESTIONS[task_id])
+    output = {}
+    for label, task_id in TEST_CASES.items():
+        print(f"\n========== {label} ==========")
+        output[label] = run_one(QUESTIONS[task_id])
 
-    # for label, answer in output.items():
-    #     print(f"{label:18} -> {answer!r}")
+    for label, answer in output.items():
+        print(f"{label:18} -> {answer!r}")
     
-    q = {x["task_id"]: x for x in json.load(open("questions.json"))}["a0c07678-e491-4bbc-8f0b-07405144218f"]
-    print(repr(Avon()(q["question"], q["task_id"], q.get("file_name", ""))))
