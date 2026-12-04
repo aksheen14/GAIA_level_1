@@ -46,14 +46,24 @@ def run_one(item):
                     print(str(message.content)[:500])
                     print("Tool calls:", getattr(message, "tool_calls", None))
         last_ai_message = update["messages"][-1].content
-        print("FINAL ANSWER RETURNED:", repr(last_ai_message))
+        if isinstance(last_ai_message, list):
+            last_ai_message = " ".join(
+                block["text"] for block in last_ai_message
+                if isinstance(block, dict) and block.get("type") == "text"
+            )
+        last_ai_message = last_ai_message.strip()
+        
+        print("FINAL ANSWER RETURNED:", last_ai_message)
     except Exception as e:
-        print(f"Test case {task_id} failing because {type(e).__name__}: {e}")
+        return f"ERROR: {type(e).__name__}: {e}"
+    return last_ai_message
 
 
 if __name__ == "__main__":
     output = {}
     for label, task_id in TEST_CASES.items():
+        print(f"\n========== {label} ==========")
         output[label] = run_one(QUESTIONS[task_id])
 
-    print(output)
+    for label, answer in output.items():
+        print(f"{label:18} -> {answer!r}")
