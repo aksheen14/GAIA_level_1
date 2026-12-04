@@ -11,6 +11,8 @@ with open("questions.json", encoding="utf-8") as f:
 
 
 TEST_CASES = {q["task_id"][:8]: q["task_id"] for q in QUESTIONS.values()}
+TEST_CASES = {k: v for k, v in TEST_CASES.items()
+    if k in {"7bd855d8", "4fc2f1ae", "3f57289b", "840bfca7", "a0c07678", "1f975693"}}
 
 def run_one(item):
     

@@ -33,9 +33,12 @@ GAIA_FILES_FOLDER = "2023/validation"
 # --- File-type instructions for attached files ---
 FILE_INSTRUCTIONS = {
     ".py": 'Run it with python_tool using this code: import runpy; runpy.run_path(r"{path}", run_name="__main__")',
-    ".xlsx": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_excel(r"{path}"); print(df)',
-    ".xls": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_excel(r"{path}"); print(df)',
-    ".csv": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_csv(r"{path}"); print(df)',
+    ".xlsx": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_excel(r"{path}"); print(df). '
+    'Each python_tool call starts fresh, so load the file again in every call.',
+    ".xls": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_excel(r"{path}"); print(df).'
+    'Each python_tool call starts fresh, so load the file again in every call.',
+    ".csv": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_csv(r"{path}"); print(df). '
+    'Each python_tool call starts fresh, so load the file again in every call.',
     ".txt": 'Read it with python_tool: print(open(r"{path}", encoding="utf-8").read())',
     ".json": 'Read it with python_tool: print(open(r"{path}", encoding="utf-8").read())',
     ".mp3": 'Use media_tool with path=r"{path}" and question="Transcribe this recording word for word, including everything that is said." Then answer from the transcript.',
@@ -71,15 +74,21 @@ search_results = DuckDuckGoSearchResults(
     output_format="list",
     api_wrapper=api_wrapper
 )
+
+SEARCH_LIMIT = 6
+_search_count = 0      # reset at the start of every question
+
 @tool
 def search_tool(query: str) -> list | str:
-    """Search the web using DuckDuckGo for up-to-date information.
-    
-    Arg: 
-        query: A structured query
-        
-    Returns: Each result's title, snippet and link in an list"""
-
+    """...(your docstring)..."""
+    global _search_count
+    _search_count += 1
+    if _search_count > SEARCH_LIMIT:
+        return (
+            f"Search limit reached ({SEARCH_LIMIT} searches for this question). "
+            "Open the most relevant page from your earlier results with web_page_tool or wikipedia_tool, "
+            "or give your best answer now."
+        )
     try: 
         results = search_results.invoke(query)
     except Exception as e:
@@ -128,8 +137,15 @@ def python_tool(code: str) -> str:
             else:
                 return "No output. Did you forget to print() the answer?"
         else:
-            return f"completed.stdout: {completed.stdout}, completed.stderr: {completed.stderr}"
-        
+            if completed.returncode != 0:
+                error = f"completed.stdout: {completed.stdout}, completed.stderr: {completed.stderr}"
+                if "NameError" in completed.stderr:
+                    error += (
+                        "\nNote: each python_tool call runs in a new process, so variables and imports "
+                        "from earlier calls do not exist. Include all imports, file loading and "
+                        "definitions in this call."
+                    )
+                return error
     except subprocess.TimeoutExpired:
         return "Error: code timed out after 30 seconds"
 
@@ -430,6 +446,9 @@ class Avon:
         """
         Return the text sent to the model: the question, plus a note about any attached file.
         """
+        global _search_count
+        _search_count = 0
+        ...
         if not file_name:
             return question
 
