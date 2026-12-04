@@ -1,12 +1,12 @@
 from typing import Annotated, TypedDict
 from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
 from langchain_core.tools import tool
-from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
 from langgraph.graph import START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_community.tools import DuckDuckGoSearchResults
 from langchain_community.tools.wikipedia.tool import WikipediaQueryRun
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_community.utilities.wikipedia import WikipediaAPIWrapper
 import requests
 import subprocess
@@ -237,11 +237,9 @@ tools = [search_tool, python_tool, wikipedia_tool, download_tool, web_page_tool]
 
 
 # --- 3. LLM Setup ---
-llm = HuggingFaceEndpoint(
-    repo_id="Qwen/Qwen2.5-72B-Instruct",  # example model
-    task="text-generation",
-)
-chat = ChatHuggingFace(llm=llm, verbose=True)
+chat = ChatGoogleGenerativeAI(
+    model="gemini-3.8-flash", 
+    temperature=0)
 chat_with_tools = chat.bind_tools(tools)
 
 

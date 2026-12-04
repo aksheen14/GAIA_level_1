@@ -3,7 +3,7 @@ requests
 pandas
 langchain_community
 langchain_core
-langchain_huggingface
+langchain-google-genai
 langgraph
 ddgs
 wikipedia
