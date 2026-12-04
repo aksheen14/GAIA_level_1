@@ -322,7 +322,7 @@ class Avon:
         question = self.build_message(question, task_id, file_name)
 
         initial_state = {"messages": [HumanMessage(content=question)]}
-        result = self.graph.invoke(initial_state)
+        result = self.graph.invoke(initial_state, config={"recursion_limit": 15})
         
         final_answer = result["messages"][-1].content
         if isinstance(final_answer, list):
