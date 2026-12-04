@@ -61,13 +61,13 @@ def run_one(item):
 
 
 if __name__ == "__main__":
-    # print(search_tool.invoke({"query": "Mercedes Sosa studio albums"}))
-    # print("==================")
-    # print(wikipedia_tool.invoke({"query": "Mercedes Sosa", "keyword": "Studio albums"}))
-    output = {}
-    for label, task_id in TEST_CASES.items():
-        print(f"\n========== {label} ==========")
-        output[label] = run_one(QUESTIONS[task_id])
+    # output = {}
+    # for label, task_id in TEST_CASES.items():
+    #     print(f"\n========== {label} ==========")
+    #     output[label] = run_one(QUESTIONS[task_id])
 
-    for label, answer in output.items():
-        print(f"{label:18} -> {answer!r}")
+    # for label, answer in output.items():
+    #     print(f"{label:18} -> {answer!r}")
+    
+    q = {x["task_id"]: x for x in json.load(open("questions.json"))}["a0c07678-e491-4bbc-8f0b-07405144218f"]
+    print(repr(Avon()(q["question"], q["task_id"], q.get("file_name", ""))))

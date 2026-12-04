@@ -7,6 +7,8 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_community.tools import DuckDuckGoSearchResults
 from langchain_community.utilities import DuckDuckGoSearchAPIWrapper
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langgraph.errors import GraphRecursionError   # with the other imports at the top
+
 import requests
 import subprocess
 import sys
@@ -367,6 +369,7 @@ def assistant(state: AgentState):
             "- If the question asks about a specific date ('as of July 2023'), pages may have changed since. "
             "Open an archived copy with web_page_tool: https://web.archive.org/web/YYYYMMDD/<original URL>.\n"
             "- Use quotes in search queries sparingly. If a search returns no results, remove the quotes before trying again.\n"
+            "- When listing items from a source, copy each item's wording exactly, including descriptive words; only drop quantities and measurements.\n"
             "- Once a tool result gives you the answer, check it at most once, then reply.\n"
         )
     )
@@ -390,22 +393,30 @@ class Avon:
         self.graph = builder.compile()
         print("Avon initialized.")
 
-    def __call__(self, question: str, task_id: str, file_name: str) -> str:
-        print(f"Avon has received question (first 50 chars): {question[:50]}...")
+
+    def __call__(self, question: str, task_id: str = "", file_name: str = "") -> str:
         question = self.build_message(question, task_id, file_name)
 
-        initial_state = {"messages": [HumanMessage(content=question)]}
-        result = self.graph.invoke(initial_state, config={"recursion_limit": 30})
-        
-        final_answer = extract_text(result["messages"][-1].content).strip()
+        messages = [HumanMessage(content=question)]
+        try:
+            for state in self.graph.stream({"messages": messages},
+                config={"recursion_limit": 30},
+                stream_mode="values"):
+                messages = state["messages"]          # always the latest full state
+        except GraphRecursionError:
+            print("Hit the recursion limit; asking for a best guess.")
+
+        last = messages[-1]
+        final_answer = "" if getattr(last, "tool_calls", None) else extract_text(last.content).strip()
 
         if not final_answer:
+            if getattr(last, "tool_calls", None):
+                messages = messages[:-1]   # drop the unanswered tool call; Gemini rejects it without a result
             retry = chat.invoke(
-                result["messages"]
-                + [HumanMessage(content="Give your best final answer now. Reply with only the answer.")]
+                messages + [HumanMessage(content="Give your best final answer now. Reply with only the answer.")]
             )
             final_answer = extract_text(retry.content).strip()
-        
+
         final_answer = final_answer.rstrip(".")
         print(f"Avon is returning an answer: {final_answer}")
         return final_answer
