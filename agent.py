@@ -76,7 +76,7 @@ def search_tool(query: str) -> list:
     try: 
         results = search_results.invoke(query)
     except Exception as e:
-        if e == "No results found":
+        if "No results" in str(e):
             return "No results for this query. Try fewer or different words."
         return f"DuckDuckGO search tool keeps failing because {e}"
     return results
@@ -192,7 +192,7 @@ def wikipedia_tool(query: str, keyword: str = "") -> str:
     if keyword:
         return header + keyword_windows(text, keyword)
     else:
-        return header + text[:8000] + "[This is only the beginning of the article. To read a specific part, call wikipedia_tool again with the same query and keyword set to a section name, e.g. 'Discography', 'Career' or 'Filmography'.]"
+        return header + text[:8000] + "\n\n[This is only the beginning of the article. To read a specific part, call wikipedia_tool again with the same query and keyword set to a section name, e.g. 'Discography', 'Career' or 'Filmography'.]"
 
 def keyword_windows(text: str, keyword: str, before: int = 300, after: int = 2500, limit: int = 8000) -> str:
     """Return the parts of `text` around each match of `keyword` (case-insensitive)."""
@@ -317,7 +317,7 @@ def assistant(state: AgentState):
             "- After a search, open the most relevant result with web_page_tool rather than "
             "searching again with slightly different words.\n"
             "- If a tool returns the same error twice, try a different tool or approach.\n"
-            "- For Wikipedia, use wikipedia_tool with a keyword (such as a section name like"
+            "- For Wikipedia, use wikipedia_tool with a keyword (such as a section name like "
             "'Discography' or a term from the question) to jump to the part you need.\n"
             "- Only call python_tool to compute or process something, not to write notes.\n"
         )
