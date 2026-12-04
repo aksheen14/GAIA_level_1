@@ -55,4 +55,3 @@ if __name__ == "__main__":
 
     for label, answer in output.items():
         print(f"{label:18} -> {answer!r}")
-    

@@ -1,5 +1,5 @@
 from typing import Annotated, TypedDict
-from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage, AIMessage
 from langchain_core.tools import tool
 from langgraph.graph import START, StateGraph
 from langgraph.graph.message import add_messages
@@ -428,12 +428,14 @@ class Avon:
         except GraphRecursionError:
             print("Hit the recursion limit; asking for a best guess.")
 
+
         last = messages[-1]
-        final_answer = "" if getattr(last, "tool_calls", None) else extract_text(last.content).strip()
+        is_final_answer = isinstance(last, AIMessage) and not last.tool_calls
+        final_answer = extract_text(last.content).strip() if is_final_answer else ""
 
         if not final_answer:
-            if getattr(last, "tool_calls", None):
-                messages = messages[:-1]   # drop the unanswered tool call; Gemini rejects it without a result
+            if isinstance(last, AIMessage) and last.tool_calls:
+                messages = messages[:-1]   # drop the unanswered tool call
             try:
                 retry = chat.invoke(
                     messages + [HumanMessage(content="Give your best final answer now. Reply with only the answer.")]
