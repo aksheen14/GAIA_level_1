@@ -21,7 +21,6 @@ import wikipedia
 from urllib.parse import quote
 
 
-
 DEFAULT_API_URL = "https://agents-course-unit4-scoring.hf.space"
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; my-agent/1.0)"}
 GAIA_REPO_ID = "gaia-benchmark/GAIA"
@@ -73,10 +72,7 @@ def search_tool(query: str) -> list:
         query: A structured query
         
     Returns: Each result's title, snippet and link in an list"""
-    # Minor: it says -> list but returns a string when there's an 
-    # error. Use -> str and turn the list into readable text, 
-    # for example one line per result with the title, link and snippet. 
-    # The model reads it more easily, and every path returns the same type.
+
     try: 
         results = search_results.invoke(query)
     except Exception as e:
@@ -140,7 +136,16 @@ def _page_text(url: str) -> str:
 
 @tool
 def web_page_tool(URL: str) -> str:
-    """(keep your current docstring)"""
+    """Reads full text of a page at a link. 
+        Links are in the list returned by search_tool.
+        Best results are returned when search_tool is used first.
+        
+        Args:
+            URL: the full page address starting with https://
+    
+        Output: 
+            str: text
+    """
     try:
         clean = _page_text(URL)
     except requests.exceptions.Timeout:
@@ -202,16 +207,6 @@ def keyword_windows(text: str, keyword: str, before: int = 300, after: int = 250
         return f'"{keyword}" does not appear in this article. Try another keyword, or no keyword.'
     return "\n...\n".join(pieces)[:limit]
 
-# 1. Cut it off: text[:8000]
-
-# Keep the first N characters. This takes one line and costs nothing.
-# The weakness: the answer may come after the cut. A discography section is usually far down the article, so it may well be cut off.
-
-# 2. Keyword window (no embeddings)
-
-# Give the tool a second argument, such as keyword: str. Find where that word appears in the text and return a few hundred characters around each match.
-# The model chooses the keyword, for example "Discography" or "2005".
-# This is cheap and fast, and it works well when the answer contains a predictable word.
 
 def _download_from_scoring_api(task_id: str) -> str:
     """Download a task's file from the course scoring API. Raises on failure."""
@@ -313,8 +308,9 @@ def assistant(state: AgentState):
             "number or a string.\n"
             "- If the question asks for a specific format (for example 'first name only', "
             "'rounded to the nearest thousand', 'in alphabetical order', or 'no whitespace'), "
-            "follow it exactly; it overrides the rules above."
-            "After a search, open the most relevant result with web_page_tool rather than searching again with slightly different words."
+            "follow it exactly; it overrides the rules above.\n"
+            "After a search, open the most relevant result with web_page_tool rather than "
+            "searching again with slightly different words.\n"
             "If a tool returns the same error twice, try a different tool or approach."
         )
     )
@@ -343,7 +339,7 @@ class Avon:
         question = self.build_message(question, task_id, file_name)
 
         initial_state = {"messages": [HumanMessage(content=question)]}
-        result = self.graph.invoke(initial_state, config={"recursion_limit": 15})
+        result = self.graph.invoke(initial_state, config={"recursion_limit": 30})
         
         final_answer = result["messages"][-1].content
         if isinstance(final_answer, list):
