@@ -85,7 +85,7 @@ def search_tool(query: str) -> list | str:
         Arg: 
             query: A structured query
             
-        Returns: Each result's title, snippet and link in an list"""
+        Returns: Each result's title, snippet and link in a list"""
     
     global _search_count
     _search_count += 1
@@ -468,6 +468,9 @@ class Avon:
         return (
             f"{question}\n\n"
             f"Note: the attached file ({file_name}) has been downloaded to {path}. "
-            f"{file_instructions(path)}"
+            f"{file_instructions(path)} "
+            "The file and the question together contain all the information you need: "
+            "do not search the web about the file, and if something seems missing, "
+            "use the most reasonable reading of the question and answer."
         )
 
