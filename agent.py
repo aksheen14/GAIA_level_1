@@ -84,6 +84,13 @@ def search_tool(query: str) -> list:
         if "No results" in str(e):
             return "No results for this query. Try fewer or different words."
         return f"DuckDuckGO search tool keeps failing because {e}"
+
+    results = [
+        r for r in results
+        if not _is_leak(r.get("link", ""), r.get("title", "") + " " + r.get("snippet", ""))
+    ]
+    if not results:
+        return "No usable results for this query. Try fewer or different words."
     return results
 
 @tool
@@ -156,6 +163,8 @@ def web_page_tool(URL: str) -> str:
             str: text
     """
     try:
+        if _is_leak(URL):
+            return "Error: this page can't be opened. Use a different source."
         clean = _page_text(URL)
     except requests.exceptions.Timeout:
         return "Error: the page took longer than 15 seconds to load."
@@ -169,7 +178,19 @@ def web_page_tool(URL: str) -> str:
     original_length = len(clean)
     if original_length > 8000:
         clean = clean[:8000] + f"\nCut down from {original_length} to 8000 chars"
+    
     return clean
+
+BLOCKED_DOMAINS = ("huggingface.co", "github.com")
+LEAK_PHRASES = ("gaia benchmark", "gaia-benchmark", "gaia dataset", "gaia validation", "agents course")
+
+def _is_leak(link: str, text: str = "") -> bool:
+    """True if a result probably comes from a copy or discussion of the GAIA benchmark."""
+    link = link.lower()
+    text = text.lower()
+    if any(domain in link for domain in BLOCKED_DOMAINS):
+        return True
+    return any(phrase in link or phrase in text for phrase in LEAK_PHRASES)
 
 @tool
 def wikipedia_tool(query: str, keyword: str = "") -> str:
@@ -341,6 +362,7 @@ def assistant(state: AgentState):
             "- Only call python_tool to compute or process something, not to write notes.\n"
             "- Write list items in lowercase unless they are proper nouns.\n"
             "- For a YouTube link in the question, use media_tool with url set to the link.\n"
+            "- Do not end the answer with a period or other punctuation unless it is part of the answer.\n"
             "- Once a tool result gives you the answer, check it at most once, then reply.\n"
         )
     )
@@ -379,6 +401,8 @@ class Avon:
                 + [HumanMessage(content="Give your best final answer now. Reply with only the answer.")]
             )
             final_answer = extract_text(retry.content).strip()
+            final_answer = final_answer.rstrip(".")
+
 
                 
         print(f"Avon is returning an answer: {final_answer}")
