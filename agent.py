@@ -36,7 +36,7 @@ FILE_INSTRUCTIONS = {
     ".csv": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_csv(r"{path}"); print(df)',
     ".txt": 'Read it with python_tool: print(open(r"{path}", encoding="utf-8").read())',
     ".json": 'Read it with python_tool: print(open(r"{path}", encoding="utf-8").read())',
-    ".mp3": 'Use media_tool with path=r"{path}" and a question asking for exactly what you need from the audio, using the speaker\'s exact words.',
+    ".mp3": 'Use media_tool with path=r"{path}" and question="Transcribe this recording word for word, including everything that is said." Then answer from the transcript.',
     ".png": 'Use media_tool with path=r"{path}" and a question asking for exactly what you need from the image.',
     ".jpg": 'Use media_tool with path=r"{path}" and a question asking for exactly what you need from the image.',
 }
@@ -258,24 +258,40 @@ def download_file(task_id: str, file_name: str) -> str:
     )
 
 @tool
-def media_tool(path: str, question: str) -> str:
-    """Ask a question about an audio (.mp3) or image (.png/.jpg) file.
-    path: the local file path given in the note. question: what you need from the file."""
-    mime, _ = mimetypes.guess_type(path)
-    if mime is None:
-        return f"Error: unknown file type for {path}."
+def media_tool(question: str, path: str = "", url: str = "") -> str:
+    """Ask a question about an audio (.mp3) or image (.png/.jpg) file, or a YouTube video.
+    question: what you need from the media, e.g. 'Transcribe this recording word for word'.
+    path: the local file path given in the note (for attached files).
+    url: a YouTube link from the question (for videos).
+    Give either path or url, not both."""
+    if not path and not url:
+        return "Error: give media_tool either a path (attached file) or a url (YouTube link)."
+
     try:
-        with open(path, "rb") as f:
-            data = base64.b64encode(f.read()).decode()
+        if url:
+            # Gemini fetches YouTube videos itself, so we only pass the link
+            media_block = {"type": "media", "file_uri": url, "mime_type": "video/mp4"}
+        else:
+            mime, _ = mimetypes.guess_type(path)
+            if mime is None:
+                return f"Error: unknown file type for {path}."
+            with open(path, "rb") as f:
+                data = base64.b64encode(f.read()).decode()
+            media_block = {"type": "media", "mime_type": mime, "data": data}
+
         msg = HumanMessage(content=[
-                {"type": "text", "text": question},
-                {"type": "media", "mime_type": mime, "data": data},
-            ]) 
-        return extract_text(chat.invoke([msg]).content)
+            {"type": "text", "text": question},
+            media_block,
+        ])
+        answer = extract_text(chat.invoke([msg]).content).strip()
+        return answer or "Error: the model returned no text for this media. Try a more specific question."
+
+    except FileNotFoundError:
+        return f"Error: no file at {path}. Use the exact path from the note."
     except Exception as e:
         return f"Error: media_tool failed because {e}"
 
-
+    
 def extract_text(content) -> str:
     """Gemini returns either a string or a list of blocks; return just the text."""
     if isinstance(content, list):

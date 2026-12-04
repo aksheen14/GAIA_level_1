@@ -13,9 +13,10 @@ TEST_CASES = {
     # "wikipedia":        "8e867cd7-cff9-4e6c-867a-ff5ddc2550be",  # #0 Mercedes Sosa: summary vs full article
     # "search_and_read":  "305ac316-eef6-4446-960a-92d80d542f82",  # #10 Polish actor: search, then page, "first name only"
     # "list_format":      "3cef3a44-215e-4aed-8e3b-b1e3f08063b7",  # #8 grocery list: alphabetised, comma-separated
-    "audio":      "99c9cc74-fdc8-46c6-8f8d-3ce2d3bfeea3",  # #9 .mp3: should fail gracefully, not loop
-    "audio_2": "1f975693-876d-457b-a649-393859e79bf3",  # calculus page numbers .mp3
-    "image":   "cca530fc-4052-43b2-b130-b30968d8aa44",  # chess position .png   
+    "audio":     "99c9cc74-fdc8-46c6-8f8d-3ce2d3bfeea3",  # strawberry pie .mp3 (transcript)
+    "audio_2":   "1f975693-876d-457b-a649-393859e79bf3",  # calculus pages .mp3
+    "youtube":   "9d191bce-651d-4746-be2d-7ef8ecadb9c2",  # Teal'c: spoken answer
+    # "image":   "cca530fc-4052-43b2-b130-b30968d8aa44",  # chess position .png   
 }
 
 with open("questions.json", encoding="utf-8") as f:
