@@ -238,8 +238,10 @@ tools = [search_tool, python_tool, wikipedia_tool, download_tool, web_page_tool]
 
 # --- 3. LLM Setup ---
 chat = ChatGoogleGenerativeAI(
-    model="gemini-3.8-flash", 
-    temperature=0)
+    model="gemini-3.1-flash-lite", 
+    temperature=0, 
+    max_retries=10
+)
 chat_with_tools = chat.bind_tools(tools)
 
 
