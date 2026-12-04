@@ -1,6 +1,6 @@
 from dotenv import load_dotenv
 import os
-from agent import Avon
+from agent import Avon, download_tool
 import requests
 from langchain_core.messages import HumanMessage
 
@@ -11,9 +11,12 @@ DEFAULT_API_URL = "https://agents-course-unit4-scoring.hf.space"
 def test1_avon():
     print("test script started")
 
-    response = requests.get(f"{DEFAULT_API_URL}/random-question", timeout=15)
-    response.raise_for_status()
-    item = response.json()
+    # response = requests.get(f"{DEFAULT_API_URL}/random-question", timeout=15)
+    # response.raise_for_status()
+    # item = response.json()
+    item = {"task_id": "f918266a-b3e0-4914-865d-4faa564f1aef",
+        "question": "What is the final numeric output from the attached Python code?",
+        "file_name": "f918266a-b3e0-4914-865d-4faa564f1aef.py"}
 
     task_id = item["task_id"]
     question_text = item["question"]
@@ -30,7 +33,7 @@ def test1_avon():
     agent = Avon()
     question_text = question_text + f" This question's task_id is: {task_id}."
     if file_name:
-        question_text = question_text + f" This question has an attached file: {file_name}. Use download_tool with the task_id"
+        question_text = question_text + f" This question has an attached file: {file_name}. Use download_tool with the task_id."
     
     initial_state = {"messages": [HumanMessage(content=question_text)]}
     for step in agent.graph.stream(initial_state, config={"recursion_limit": 25}, stream_mode="updates"):
@@ -41,10 +44,11 @@ def test1_avon():
                 print("Tool calls:", getattr(message, "tool_calls", None))
 
 
-    # Print every message in result["messages"]: its type, .content and .tool_calls.
-    # f?  print(f"Message type: {message.type}\nMessage content: {message.content}\nTool call: {getattr(message, "tool_calls", None)}")
-    print(Avon.download_tool.invoke({"task_id": "f918266a-b3e0-4914-865d-4faa564f1aef"}))
+
+def test_download():
+    print(download_tool.invoke({"task_id": "f918266a-b3e0-4914-865d-4faa564f1aef"}))
 
 
 if __name__ == "__main__":
+    test_download()
     test1_avon()

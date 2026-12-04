@@ -277,7 +277,7 @@ class Avon:
         print(f"Avon has received question (first 50 chars): {question[:50]}...")
         question = question + f" This question's task_id is: {task_id}."
         if file_name:
-            question = question + f" This question has an attached file: {file_name}."
+            question = question + f" This question has an attached file: {file_name}. Use download_tool with the task_id."
         initial_state = {"messages": [HumanMessage(content=question)]}
         result = self.graph.invoke(initial_state)
         final_answer = result["messages"][-1].content
