@@ -28,7 +28,6 @@ def run_one(item):
     file_name = item.get("file_name")
     
     try:
-
         print(item)                     # look at it once to see all its keys
         print(task_id)
         print(question_text)
@@ -46,13 +45,15 @@ def run_one(item):
                     print(f"--- {node_name} | {message.type}")
                     print(str(message.content)[:500])
                     print("Tool calls:", getattr(message, "tool_calls", None))
-        answer = agent(item["question"], task_id, file_name)
-        print("FINAL ANSWER RETURNED:", repr(answer))
+        last_ai_message = update["messages"][-1].content
+        print("FINAL ANSWER RETURNED:", repr(last_ai_message))
     except Exception as e:
-        return f"Test case {task_id} failing because {e}"
+        print(f"Test case {task_id} failing because {type(e).__name__}: {e}")
 
 
 if __name__ == "__main__":
+    output = {}
     for label, task_id in TEST_CASES.items():
-        print(f"\n========== {label} ==========")
-        run_one(QUESTIONS[task_id])
+        output[label] = run_one(QUESTIONS[task_id])
+
+    print(output)
