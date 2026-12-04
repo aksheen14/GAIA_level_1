@@ -327,7 +327,7 @@ tools = [search_tool, python_tool, wikipedia_tool, web_page_tool, media_tool]
 
 # --- 3. LLM Setup ---
 chat = ChatGoogleGenerativeAI(
-    model="gemini-3.6-flash", 
+    model="gemini-3.1-flash-lite", 
     temperature=0, 
     max_retries=10
 )
