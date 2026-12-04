@@ -136,6 +136,7 @@ def _page_text(url: str) -> str:
     response = requests.get(url, headers=HEADERS, timeout=15)
     response.raise_for_status()                      # 404 / 500 → raises HTTPError
 
+    response.encoding = response.apparent_encoding
     content_type = response.headers.get("Content-Type", "")
     if "text/html" not in content_type:
         raise ValueError(f"this URL is {content_type or 'an unknown type'}, not a web page")
@@ -363,6 +364,9 @@ def assistant(state: AgentState):
             "- Write list items in lowercase unless they are proper nouns.\n"
             "- For a YouTube link in the question, use media_tool with url set to the link.\n"
             "- Do not end the answer with a period or other punctuation unless it is part of the answer.\n"
+            "- If the question asks about a specific date ('as of July 2023'), pages may have changed since. "
+            "Open an archived copy with web_page_tool: https://web.archive.org/web/YYYYMMDD/<original URL>.\n"
+            "- Use quotes in search queries sparingly. If a search returns no results, remove the quotes before trying again.\n"
             "- Once a tool result gives you the answer, check it at most once, then reply.\n"
         )
     )

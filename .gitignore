@@ -2,3 +2,4 @@
 playground.py
 .venv/
 __pycache__/
+run_all.log
