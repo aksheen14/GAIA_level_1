@@ -5,6 +5,7 @@ from langgraph.graph import START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_community.tools import DuckDuckGoSearchResults
+from langchain_community.utilities import DuckDuckGoSearchAPIWrapper
 from langchain_community.tools.wikipedia.tool import WikipediaQueryRun
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_community.utilities.wikipedia import WikipediaAPIWrapper
@@ -57,10 +58,11 @@ class AgentState(TypedDict):
 
 
 # --- 2. Tools ---
-
+api_wrapper=DuckDuckGoSearchAPIWrapper(region="us-en")
 search_results = DuckDuckGoSearchResults(
     max_results=3,
     output_format="list",
+    api_wrapper=api_wrapper
 )
 @tool
 def search_tool(query: str) -> list:
@@ -85,7 +87,9 @@ def python_tool(code: str) -> str:
     """
     Performs written code for maths, counting, simulations, 
     text and string manipulation, and analysing files with pandas 
-    and returns a deterministic answer. 
+    and returns a deterministic answer. Each call runs in a fresh 
+    process: nothing is kept between calls, so always include imports 
+    and reload any files.
     
     IMPORTANT: You MUST print the final calculated value.
     Example: 
@@ -103,7 +107,7 @@ def python_tool(code: str) -> str:
             [sys.executable, "-c", code],  # run this code with the same Python that's running your agent
             capture_output=True,           # collect what it prints (stdout) and its errors (stderr)
             text=True,                     # get strings back instead of bytes
-            timeout=10,                    # stop after 10 seconds
+            timeout=30,                    # stop after 10 seconds
         )
         if completed.returncode == 0:
             if completed.stdout:
@@ -114,7 +118,7 @@ def python_tool(code: str) -> str:
             return f"completed.stdout: {completed.stdout}, completed.stderr: {completed.stderr}"
         
     except subprocess.TimeoutExpired:
-        return "Error: code timed out after 10 seconds"
+        return "Error: code timed out after 30 seconds"
 
 @tool
 def wikipedia_tool(query: str) -> str:
@@ -132,6 +136,8 @@ def wikipedia_tool(query: str) -> str:
         top_k_results=2,
         doc_content_chars_max=2000,
     )
+    wikipedia.page(title, auto_suggest=False).content
+
     wiki_tool = WikipediaQueryRun(api_wrapper=api_wrapper)
     try: 
         result = wiki_tool.invoke(query)
@@ -295,6 +301,8 @@ def assistant(state: AgentState):
             "- If the question asks for a specific format (for example 'first name only', "
             "'rounded to the nearest thousand', 'in alphabetical order', or 'no whitespace'), "
             "follow it exactly; it overrides the rules above."
+            "After a search, open the most relevant result with web_page_tool rather than searching again with slightly different words."
+            "If a tool returns the same error twice, try a different tool or approach."
         )
     )
     response = chat_with_tools.invoke([sys_msg] + state["messages"])
