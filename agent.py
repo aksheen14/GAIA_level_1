@@ -17,10 +17,13 @@ import re
 import tempfile
 from dotenv import load_dotenv
 import os
+from huggingface_hub import hf_hub_download
 
 
 DEFAULT_API_URL = "https://agents-course-unit4-scoring.hf.space"
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; my-agent/1.0)"}
+GAIA_REPO_ID = "gaia-benchmark/GAIA"
+GAIA_FILES_FOLDER = "2023/validation"
 
 # --- File-type instructions for attached files ---
 FILE_INSTRUCTIONS = {
@@ -191,16 +194,9 @@ def web_page_tool(URL: str) -> str:
         return f"web_page_tool keeps failing because {e}"
     return clean
 
-def download_file(task_id: str) -> str:
-    """Downloads a file from a task id and saves it to target.
-
-    Args:
-       task_id: given Task_id from the GAIA question.
-
-    Returns:
-        saved file path
-    """
-    url = f"{DEFAULT_API_URL}/files/{task_id}"      
+def _download_from_scoring_api(task_id: str) -> str:
+    """Download a task's file from the course scoring API. Raises on failure."""
+    url = f"{DEFAULT_API_URL}/files/{task_id}"
     with requests.get(url, stream=True, timeout=30) as resp:
         resp.raise_for_status()
         target = Path(tempfile.gettempdir()) / "avon_downloads"
@@ -211,14 +207,31 @@ def download_file(task_id: str) -> str:
         filename = match.group(1) if match else task_id
         target = target / Path(filename).name
 
-    
         with target.open("wb") as f:
             for chunk in resp.iter_content(chunk_size=8192):
                 if chunk:
                     f.write(chunk)
 
-    return str(target)   # 5. tell the model where it is
+    return str(target)
 
+
+def download_file(task_id: str, file_name: str) -> str:
+    """Download a question's attached file and return its local path.
+
+    Tries the course scoring API first. If that fails, falls back to the
+    GAIA dataset on Hugging Face. Raises an error if both fail.
+    """
+    try:
+        return _download_from_scoring_api(task_id)
+    except requests.exceptions.RequestException as api_error:
+        print(f"Scoring API could not provide the file ({api_error}). Trying the GAIA dataset.")
+
+    return hf_hub_download(
+        repo_id=GAIA_REPO_ID,
+        repo_type="dataset",
+        filename=f"{GAIA_FILES_FOLDER}/{file_name}",
+        token=os.getenv("HF_TOKEN"),
+    )
 # @tool
 # def vision_model_tool(query: str) -> str:
 #     """____"""
@@ -264,7 +277,7 @@ def assistant(state: AgentState):
     sys_msg = SystemMessage(
         content=(
             "You are a helpful assistant. Use the provided tools when needed, "
-            "and return a concise, direct final answer."
+            "and reply with only the final answer: no explanation, no full sentence;."
         )
     )
     response = chat_with_tools.invoke([sys_msg] + state["messages"])
@@ -293,6 +306,8 @@ class Avon:
 
         initial_state = {"messages": [HumanMessage(content=question)]}
         result = self.graph.invoke(initial_state)
+        if not isinstance(result, str):
+            result = " ".join(result)
         final_answer = result["messages"][-1].content
 
         print(f"Avon is returning an answer: {final_answer}")
