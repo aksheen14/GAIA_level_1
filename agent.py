@@ -291,7 +291,6 @@ def media_tool(question: str, path: str = "", url: str = "") -> str:
     except Exception as e:
         return f"Error: media_tool failed because {e}"
 
-    
 def extract_text(content) -> str:
     """Gemini returns either a string or a list of blocks; return just the text."""
     if isinstance(content, list):
@@ -341,6 +340,7 @@ def assistant(state: AgentState):
             "'Discography' or a term from the question) to jump to the part you need.\n"
             "- Only call python_tool to compute or process something, not to write notes.\n"
             "- Write list items in lowercase unless they are proper nouns.\n"
+            "- For a YouTube link in the question, use media_tool with url set to the link.\n"
             "- Once a tool result gives you the answer, check it at most once, then reply.\n"
         )
     )
