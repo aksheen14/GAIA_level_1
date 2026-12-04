@@ -30,16 +30,20 @@ def test1_avon():
     agent = Avon()
     question_text = question_text + f" This question's task_id is: {task_id}."
     if file_name:
-        question_text = question_text + f" This question has an attached file: {file_name}."
+        question_text = question_text + f" This question has an attached file: {file_name}. Use download_tool with the task_id"
     
     initial_state = {"messages": [HumanMessage(content=question_text)]}
-    result = agent.graph.invoke(initial_state, config={"recursion_limit": 15})
+    for step in agent.graph.stream(initial_state, config={"recursion_limit": 25}, stream_mode="updates"):
+        for node_name, update in step.items():
+            for message in update["messages"]:
+                print(f"--- {node_name} | {message.type}")
+                print(str(message.content)[:500])
+                print("Tool calls:", getattr(message, "tool_calls", None))
 
 
     # Print every message in result["messages"]: its type, .content and .tool_calls.
-    for message in result["messages"]:
-        print(f"Message type: {message.type}\nMessage content: {message.content}\nTool call: {getattr(message, "tool_calls", None)}")
-    
+    # f?  print(f"Message type: {message.type}\nMessage content: {message.content}\nTool call: {getattr(message, "tool_calls", None)}")
+    print(Avon.download_tool.invoke({"task_id": "f918266a-b3e0-4914-865d-4faa564f1aef"}))
 
 
 if __name__ == "__main__":
