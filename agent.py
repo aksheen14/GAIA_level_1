@@ -36,7 +36,7 @@ FILE_INSTRUCTIONS = {
     ".csv": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_csv(r"{path}"); print(df)',
     ".txt": 'Read it with python_tool: print(open(r"{path}", encoding="utf-8").read())',
     ".json": 'Read it with python_tool: print(open(r"{path}", encoding="utf-8").read())',
-    ".mp3": 'Use media_tool with path=r"{path}" and a question asking for exactly what you need from the audio.',
+    ".mp3": 'Use media_tool with path=r"{path}" and a question asking for exactly what you need from the audio, using the speaker\'s exact words.',
     ".png": 'Use media_tool with path=r"{path}" and a question asking for exactly what you need from the image.',
     ".jpg": 'Use media_tool with path=r"{path}" and a question asking for exactly what you need from the image.',
 }
@@ -324,6 +324,7 @@ def assistant(state: AgentState):
             "- For Wikipedia, use wikipedia_tool with a keyword (such as a section name like "
             "'Discography' or a term from the question) to jump to the part you need.\n"
             "- Only call python_tool to compute or process something, not to write notes.\n"
+            "- Write list items in lowercase unless they are proper nouns.\n"
             "- Once a tool result gives you the answer, check it at most once, then reply.\n"
         )
     )
