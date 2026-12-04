@@ -327,7 +327,7 @@ tools = [search_tool, python_tool, wikipedia_tool, web_page_tool, media_tool]
 
 # --- 3. LLM Setup ---
 chat = ChatGoogleGenerativeAI(
-    model="gemini-3.1-flash-lite", 
+    model="gemini-3.6-flash", 
     temperature=0, 
     max_retries=10
 )
@@ -370,6 +370,7 @@ def assistant(state: AgentState):
             "Open an archived copy with web_page_tool: https://web.archive.org/web/YYYYMMDD/<original URL>.\n"
             "- Use quotes in search queries sparingly. If a search returns no results, remove the quotes before trying again.\n"
             "- When listing items from a source, copy each item's wording exactly, including descriptive words; only drop quantities and measurements.\n"
+            "- Separate list items with a comma followed by a space.\n"
             "- Once a tool result gives you the answer, check it at most once, then reply.\n"
         )
     )
