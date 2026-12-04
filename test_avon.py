@@ -1,5 +1,5 @@
 from dotenv import load_dotenv
-from agent import Avon, search_tool, wikipedia_tool
+from agent import Avon, extract_text
 from langchain_core.messages import HumanMessage
 import json
 
@@ -7,13 +7,13 @@ load_dotenv()
 DEFAULT_API_URL = "https://agents-course-unit4-scoring.hf.space"
 
 TEST_CASES = {
-    ##"python_file":      "f918266a-b3e0-4914-865d-4faa564f1aef",  # #11 .py file (already passing)
-    ##"excel":            "7bd855d8-463d-4ed5-93ca-5fe35145f733",  # #18 .xlsx: download, then pandas
-    ##"python_reasoning": "6f37996b-2ac7-44b0-8e68-6d28256631b4",  # #5 operation table: model should write Python
+    "python_file":      "f918266a-b3e0-4914-865d-4faa564f1aef",  # #11 .py file (already passing)
+    "excel":            "7bd855d8-463d-4ed5-93ca-5fe35145f733",  # #18 .xlsx: download, then pandas
+    "python_reasoning": "6f37996b-2ac7-44b0-8e68-6d28256631b4",  # #5 operation table: model should write Python
     "wikipedia":        "8e867cd7-cff9-4e6c-867a-ff5ddc2550be",  # #0 Mercedes Sosa: summary vs full article
-    ##"search_and_read":  "305ac316-eef6-4446-960a-92d80d542f82",  # #10 Polish actor: search, then page, "first name only"
-    ##"list_format":      "3cef3a44-215e-4aed-8e3b-b1e3f08063b7",  # #8 grocery list: alphabetised, comma-separated
-    #"no_tool_yet":      "99c9cc74-fdc8-46c6-8f8d-3ce2d3bfeea3",  # #9 .mp3: should fail gracefully, not loop
+    "search_and_read":  "305ac316-eef6-4446-960a-92d80d542f82",  # #10 Polish actor: search, then page, "first name only"
+    "list_format":      "3cef3a44-215e-4aed-8e3b-b1e3f08063b7",  # #8 grocery list: alphabetised, comma-separated
+    "no_tool_yet":      "99c9cc74-fdc8-46c6-8f8d-3ce2d3bfeea3",  # #9 .mp3: should fail gracefully, not loop
 }
 
 with open("questions.json", encoding="utf-8") as f:
@@ -46,12 +46,7 @@ def run_one(item):
                     print(str(message.content)[:500])
                     print("Tool calls:", getattr(message, "tool_calls", None))
         last_ai_message = update["messages"][-1].content
-        if isinstance(last_ai_message, list):
-            last_ai_message = " ".join(
-                block["text"] for block in last_ai_message
-                if isinstance(block, dict) and block.get("type") == "text"
-            )
-        last_ai_message = last_ai_message.strip()
+        last_ai_message = extract_text(last_ai_message.content)
         
         print("FINAL ANSWER RETURNED:", last_ai_message)
     except Exception as e:

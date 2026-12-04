@@ -19,6 +19,8 @@ import os
 from huggingface_hub import hf_hub_download
 import wikipedia
 from urllib.parse import quote
+import base64, mimetypes
+
 
 
 DEFAULT_API_URL = "https://agents-course-unit4-scoring.hf.space"
@@ -251,35 +253,29 @@ def download_file(task_id: str, file_name: str) -> str:
         filename=f"{GAIA_FILES_FOLDER}/{file_name}",
         token=os.getenv("HF_TOKEN"),
     )
-# @tool
-# def vision_model_tool(query: str) -> str:
-#     """____"""
-#     try: 
-#         result = search.invoke(query)
-#     except Exception as e:
-#         result = f"fetch a_web_page_tool keeps failing because {e}"
-#     return result
 
-# @tool
-# def speech_to_text_tool(query: str) -> str:
-#     """____"""
-#     try: 
-#         result = search.invoke(query)
-#     except Exception as e:
-#         result = f"fetch a_web_page_tool keeps failing because {e}"
-#     return result
+@tool
+def media_tool(path: str, question: str) -> str:
+    """Ask a question about an audio (.mp3) or image (.png/.jpg) file.
+    path: the local file path given in the note. question: what you need from the file."""
+    mime, _ = mimetypes.guess_type(path)
+    with open(path, "rb") as f:
+        data = base64.b64encode(f.read()).decode()
+    msg = HumanMessage(content=[
+        {"type": "text", "text": question},
+        {"type": "media", "mime_type": mime, "data": data},
+    ])
+    return extract_text(chat.invoke([msg]).content)
 
 
-# @tool
-# def youtube_transcription_tool(query: str) -> str:
-#     """____"""
-#     try: 
-#         result = search.invoke(query)
-#     except Exception as e:
-#         result = f"fetch a_web_page_tool keeps failing because {e}"
-#     return result
+def extract_text(content) -> str:
+    """Gemini returns either a string or a list of blocks; return just the text."""
+    if isinstance(content, list):
+        return "".join(b["text"] for b in content if isinstance(b, dict) and b.get("type") == "text")
+    return content
 
-tools = [search_tool, python_tool, wikipedia_tool, web_page_tool]
+
+tools = [search_tool, python_tool, wikipedia_tool, web_page_tool, media_tool]
 
 
 # --- 3. LLM Setup ---
@@ -320,6 +316,7 @@ def assistant(state: AgentState):
             "- For Wikipedia, use wikipedia_tool with a keyword (such as a section name like "
             "'Discography' or a term from the question) to jump to the part you need.\n"
             "- Only call python_tool to compute or process something, not to write notes.\n"
+            "- Once a tool result gives you the answer, check it at most once, then reply.\n"
         )
     )
     response = chat_with_tools.invoke([sys_msg] + state["messages"])
@@ -350,13 +347,17 @@ class Avon:
         result = self.graph.invoke(initial_state, config={"recursion_limit": 30})
         
         final_answer = result["messages"][-1].content
-        if isinstance(final_answer, list):
-            final_answer = " ".join(
-                block["text"] for block in final_answer
-                if isinstance(block, dict) and block.get("type") == "text"
-            )
-        final_answer = final_answer.strip()
 
+        if not final_answer:
+            retry = self.llm.invoke(
+                result["messages"]
+                + [HumanMessage(content="Give your best final answer now. Reply with only the answer.")]
+            )
+            final_answer = retry["messages"][-1].content   
+
+        final_answer = extract_text(retry.content)
+
+        
         print(f"Avon is returning an answer: {final_answer}")
         return final_answer
 
