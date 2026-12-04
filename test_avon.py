@@ -1,9 +1,7 @@
 from dotenv import load_dotenv
-import os
-from agent import Avon, download_file, build_message
-import requests
+from agent import Avon, download_file
 from langchain_core.messages import HumanMessage
-
+import requests
 load_dotenv()  
 DEFAULT_API_URL = "https://agents-course-unit4-scoring.hf.space"
 
@@ -44,13 +42,15 @@ def test1_avon():
 
 
 def test_download():
-    item = {"task_id": "f918266a-b3e0-4914-865d-4faa564f1aef",
-        "question": "What is the final numeric output from the attached Python code?",
-        "file_name": "f918266a-b3e0-4914-865d-4faa564f1aef.py"}
+    # item = {"task_id": "f918266a-b3e0-4914-865d-4faa564f1aef",
+    #     "question": "What is the final numeric output from the attached Python code?",
+    #     "file_name": "f918266a-b3e0-4914-865d-4faa564f1aef.py"}
 
-    task_id = item["task_id"]    
+    # task_id = item["task_id"]    
+    r = requests.get(f"{DEFAULT_API_URL}/files/f918266a-b3e0-4914-865d-4faa564f1aef", timeout=15)
+    print(r.status_code, r.text)
     print(f"testing download: {download_file(task_id)}")
 
 if __name__ == "__main__":
-    test_download()
+    # test_download()
     test1_avon()

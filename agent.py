@@ -36,26 +36,6 @@ NO_TOOL_YET = (
     "There is no tool for {suffix} files yet, so you cannot open this file. "
     "Answer as best you can from the question alone."
 )
-def build_message(self, question: str, task_id: str, file_name: str | None) -> str:
-    """Return the text sent to the model: the question, plus a note about any attached file."""
-    if not file_name:
-        return question
-
-    try:
-        path = download_file(task_id)
-    except Exception as e:
-        return (
-            f"{question}\n\n"
-            f"Note: this question has an attached file ({file_name}), "
-            f"but it could not be downloaded: {e}"
-        )
-
-    return (
-        f"{question}\n\n"
-        f"Note: the attached file ({file_name}) has been downloaded to {path}. "
-        f"{file_instructions(path)}"
-    )
-
 
 def file_instructions(path: str) -> str:
     """Return the instruction text for opening a downloaded file, based on its extension."""
@@ -221,24 +201,21 @@ def download_file(task_id: str) -> str:
         saved file path
     """
     url = f"{DEFAULT_API_URL}/files/{task_id}"      
-    try:
-        with requests.get(url, stream=True, timeout=30) as resp:
-            resp.raise_for_status()
-            target = Path(tempfile.gettempdir()) / "avon_downloads"
-            target.mkdir(parents=True, exist_ok=True)
+    with requests.get(url, stream=True, timeout=30) as resp:
+        resp.raise_for_status()
+        target = Path(tempfile.gettempdir()) / "avon_downloads"
+        target.mkdir(parents=True, exist_ok=True)
 
-            disposition = resp.headers.get("Content-Disposition", "")
-            match = re.search(r'filename="?([^";]+)"?', disposition)
-            filename = match.group(1) if match else task_id
-            target = target / Path(filename).name
+        disposition = resp.headers.get("Content-Disposition", "")
+        match = re.search(r'filename="?([^";]+)"?', disposition)
+        filename = match.group(1) if match else task_id
+        target = target / Path(filename).name
 
-        
-            with target.open("wb") as f:
-                for chunk in resp.iter_content(chunk_size=8192):
-                    if chunk:
-                        f.write(chunk)
-    except Exception as e:
-        return f"download_file keeps failing because {e}"
+    
+        with target.open("wb") as f:
+            for chunk in resp.iter_content(chunk_size=8192):
+                if chunk:
+                    f.write(chunk)
 
     return str(target)   # 5. tell the model where it is
 
@@ -313,10 +290,33 @@ class Avon:
     def __call__(self, question: str, task_id: str, file_name: str) -> str:
         print(f"Avon has received question (first 50 chars): {question[:50]}...")
         question = self.build_message(question, task_id, file_name)
-        
+
         initial_state = {"messages": [HumanMessage(content=question)]}
         result = self.graph.invoke(initial_state)
         final_answer = result["messages"][-1].content
 
         print(f"Avon is returning an answer: {final_answer}")
         return final_answer
+
+    def build_message(self, question: str, task_id: str, file_name: str | None) -> str:
+        """
+        Return the text sent to the model: the question, plus a note about any attached file.
+        """
+        if not file_name:
+            return question
+
+        try:
+            path = download_file(task_id)
+        except Exception as e:
+            return (
+                f"{question}\n\n"
+                f"Note: this question has an attached file ({file_name}), "
+                f"but it could not be downloaded: {e}"
+            )
+
+        return (
+            f"{question}\n\n"
+            f"Note: the attached file ({file_name}) has been downloaded to {path}. "
+            f"{file_instructions(path)}"
+        )
+
