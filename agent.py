@@ -36,6 +36,9 @@ FILE_INSTRUCTIONS = {
     ".csv": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_csv(r"{path}"); print(df)',
     ".txt": 'Read it with python_tool: print(open(r"{path}", encoding="utf-8").read())',
     ".json": 'Read it with python_tool: print(open(r"{path}", encoding="utf-8").read())',
+    ".mp3": 'Use media_tool with path=r"{path}" and a question asking for exactly what you need from the audio.',
+    ".png": 'Use media_tool with path=r"{path}" and a question asking for exactly what you need from the image.',
+    ".jpg": 'Use media_tool with path=r"{path}" and a question asking for exactly what you need from the image.',
 }
 
 NO_TOOL_YET = (
@@ -259,13 +262,18 @@ def media_tool(path: str, question: str) -> str:
     """Ask a question about an audio (.mp3) or image (.png/.jpg) file.
     path: the local file path given in the note. question: what you need from the file."""
     mime, _ = mimetypes.guess_type(path)
-    with open(path, "rb") as f:
-        data = base64.b64encode(f.read()).decode()
-    msg = HumanMessage(content=[
-        {"type": "text", "text": question},
-        {"type": "media", "mime_type": mime, "data": data},
-    ])
-    return extract_text(chat.invoke([msg]).content)
+    if mime is None:
+        return f"Error: unknown file type for {path}."
+    try:
+        with open(path, "rb") as f:
+            data = base64.b64encode(f.read()).decode()
+        msg = HumanMessage(content=[
+                {"type": "text", "text": question},
+                {"type": "media", "mime_type": mime, "data": data},
+            ]) 
+        return extract_text(chat.invoke([msg]).content)
+    except Exception as e:
+        return f"Error: media_tool failed because {e}"
 
 
 def extract_text(content) -> str:
@@ -346,18 +354,16 @@ class Avon:
         initial_state = {"messages": [HumanMessage(content=question)]}
         result = self.graph.invoke(initial_state, config={"recursion_limit": 30})
         
-        final_answer = result["messages"][-1].content
+        final_answer = extract_text(result["messages"][-1].content).strip()
 
         if not final_answer:
-            retry = self.llm.invoke(
+            retry = chat.invoke(
                 result["messages"]
                 + [HumanMessage(content="Give your best final answer now. Reply with only the answer.")]
             )
-            final_answer = retry["messages"][-1].content   
+            final_answer = extract_text(retry.content).strip()
 
-        final_answer = extract_text(retry.content)
-
-        
+                
         print(f"Avon is returning an answer: {final_answer}")
         return final_answer
 
