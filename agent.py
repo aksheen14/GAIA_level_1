@@ -6,9 +6,7 @@ from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_community.tools import DuckDuckGoSearchResults
 from langchain_community.utilities import DuckDuckGoSearchAPIWrapper
-from langchain_community.tools.wikipedia.tool import WikipediaQueryRun
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_community.utilities.wikipedia import WikipediaAPIWrapper
 import requests
 import subprocess
 import sys
@@ -19,6 +17,9 @@ import tempfile
 from dotenv import load_dotenv
 import os
 from huggingface_hub import hf_hub_download
+import wikipedia
+from urllib.parse import quote
+
 
 
 DEFAULT_API_URL = "https://agents-course-unit4-scoring.hf.space"
@@ -120,31 +121,86 @@ def python_tool(code: str) -> str:
     except subprocess.TimeoutExpired:
         return "Error: code timed out after 30 seconds"
 
+def _page_text(url: str) -> str:
+    """Fetch a web page and return all of its readable text. Raises on any problem."""
+    response = requests.get(url, headers=HEADERS, timeout=15)
+    response.raise_for_status()                      # 404 / 500 → raises HTTPError
+
+    content_type = response.headers.get("Content-Type", "")
+    if "text/html" not in content_type:
+        raise ValueError(f"this URL is {content_type or 'an unknown type'}, not a web page")
+
+    soup = BeautifulSoup(response.text, "html.parser")
+    for tag in soup.find_all(["script", "style", "nav", "footer", "header"]):
+        tag.decompose()
+    text = soup.get_text(separator="\n")
+    lines = [line.strip() for line in text.splitlines()]
+    return "\n".join(line for line in lines if line)
+
+
 @tool
-def wikipedia_tool(query: str) -> str:
-    """Search wikipedia for established entities and concepts. 
-    Best for historical events, biographies, scientific principles, 
-    geography, and well-known organizations where a single, 
-    canonical overview is sufficient..
-    
-    
-    Argt: 
-        query: A structured query.
-    
+def web_page_tool(URL: str) -> str:
+    """(keep your current docstring)"""
+    try:
+        clean = _page_text(URL)
+    except requests.exceptions.Timeout:
+        return "Error: the page took longer than 15 seconds to load."
+    except requests.exceptions.HTTPError as e:
+        return f"Error: the server returned status {e.response.status_code}."
+    except requests.exceptions.RequestException as e:
+        return f"Error: could not fetch the page ({type(e).__name__}: {e})."
+    except ValueError as e:                          # raised by our own content-type check
+        return f"Error: {e}"
+
+    original_length = len(clean)
+    if original_length > 8000:
+        clean = clean[:8000] + f"\nCut down from {original_length} to 8000 chars"
+    return clean
+
+@tool
+def wikipedia_tool(query: str, keyword: str = "") -> str:
+    """Read an English Wikipedia article, including its lists and tables.
+
+    Finds the article that best matches `query`. Use `keyword` to jump to the part
+    you need, such as a section name ("Discography", "Career", "Filmography") or a
+    word you expect near the answer. Without a keyword, returns the start of the article.
+
+    Args:
+        query: the article topic, e.g. "Mercedes Sosa".
+        keyword: optional word or section name to look for inside the article.
     """
-    api_wrapper = WikipediaAPIWrapper(
-        top_k_results=2,
-        doc_content_chars_max=2000,
-    )
-    wikipedia.page(title, auto_suggest=False).content
-
-    wiki_tool = WikipediaQueryRun(api_wrapper=api_wrapper)
-    try: 
-        result = wiki_tool.invoke(query)
-        return result
+    try:
+        titles = wikipedia.search(query, results=1)
+        if not titles:
+            return f"No Wikipedia article found for '{query}'."
+        title = titles[0]
+        url = "https://en.wikipedia.org/wiki/" + quote(title.replace(" ", "_"))
+        text = _page_text(url)
     except Exception as e:
-        return f"Wikipedia search tool keeps failing because {e}"
+        return f"Error: could not read the Wikipedia article ({type(e).__name__}: {e})"
 
+    header = f"Article: {title}\nURL: {url}\n\n"
+    if keyword:
+        return header + keyword_windows(text, keyword)
+    return header + text[:8000]
+
+def keyword_windows(text: str, keyword: str, before: int = 300, after: int = 2500, limit: int = 8000) -> str:
+    """Return the parts of `text` around each match of `keyword` (case-insensitive)."""
+    lower_text, lower_kw = text.lower(), keyword.lower()
+    pieces, pos, last_end = [], 0, -1
+    while len("\n...\n".join(pieces)) < limit:
+        i = lower_text.find(lower_kw, pos)
+        if i == -1:
+            break
+        start, end = max(0, i - before), min(len(text), i + after)
+        if start <= last_end:              # overlaps the previous piece: extend it instead
+            pieces[-1] += text[last_end:end]
+        else:
+            pieces.append(text[start:end])
+        last_end, pos = end, end
+    if not pieces:
+        return f'"{keyword}" does not appear in this article. Try another keyword, or no keyword.'
+    return "\n...\n".join(pieces)[:limit]
 
 # 1. Cut it off: text[:8000]
 
@@ -156,49 +212,6 @@ def wikipedia_tool(query: str) -> str:
 # Give the tool a second argument, such as keyword: str. Find where that word appears in the text and return a few hundred characters around each match.
 # The model chooses the keyword, for example "Discography" or "2005".
 # This is cheap and fast, and it works well when the answer contains a predictable word.
-
-
-@tool
-def web_page_tool(URL: str) -> str:
-    """Reads full text of a page at a link. 
-    Links are in the list returned by search_tool.
-    Best results are returned when search_tool is used first.
-    
-    Args:
-        URL: the full page address starting with https://
-
-    Output: 
-        str: text
-    """
-    try:
-
-        response = requests.get(URL, headers=HEADERS, timeout=15)
-        response.raise_for_status()          # turns 404 / 500 into an HTTPError
-    except requests.exceptions.Timeout:
-        return "Error: the page took longer than 15 seconds to load."
-    except requests.exceptions.HTTPError:
-        return f"Error: the server returned status {response.status_code}."
-    except requests.exceptions.RequestException as e:
-        # parent of all requests errors: bad URL, missing https://, no connection...
-        return f"Error: could not fetch the page ({type(e).__name__}: {e})."
-
-    if "text/html" not in response.headers.get("Content-Type", ""):
-        return "Error: this URL is application/pdf, not a web page"
-    try: 
-
-        soup = BeautifulSoup(response.text, "html.parser")
-        for tag in soup.find_all(["script", "style", "nav", "footer", "header"]):    
-            tag.decompose()                              
-        text = soup.get_text(separator="\n")
-        lines = [line.strip() for line in text.splitlines()]   
-        clean = "\n".join(line for line in lines if line)     
-
-        original_length = len(clean)
-        if original_length >= 8000:
-            clean = clean[:8000] + f"\nCut down from {original_length} to 8000 chars"
-    except Exception as e:
-        return f"web_page_tool keeps failing because {e}"
-    return clean
 
 def _download_from_scoring_api(task_id: str) -> str:
     """Download a task's file from the course scoring API. Raises on failure."""
