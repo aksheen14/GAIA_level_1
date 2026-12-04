@@ -35,7 +35,7 @@ FILE_INSTRUCTIONS = {
     ".py": 'Run it with python_tool using this code: import runpy; runpy.run_path(r"{path}", run_name="__main__")',
     ".xlsx": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_excel(r"{path}"); print(df). '
     'Each python_tool call starts fresh, so load the file again in every call.',
-    ".xls": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_excel(r"{path}"); print(df).'
+    ".xls": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_excel(r"{path}"); print(df). '
     'Each python_tool call starts fresh, so load the file again in every call.',
     ".csv": 'Open it with python_tool using pandas: import pandas as pd; df = pd.read_csv(r"{path}"); print(df). '
     'Each python_tool call starts fresh, so load the file again in every call.',
@@ -80,7 +80,13 @@ _search_count = 0      # reset at the start of every question
 
 @tool
 def search_tool(query: str) -> list | str:
-    """...(your docstring)..."""
+    """Search the web using DuckDuckGo for up-to-date information.
+        
+        Arg: 
+            query: A structured query
+            
+        Returns: Each result's title, snippet and link in an list"""
+    
     global _search_count
     _search_count += 1
     if _search_count > SEARCH_LIMIT:
@@ -137,15 +143,14 @@ def python_tool(code: str) -> str:
             else:
                 return "No output. Did you forget to print() the answer?"
         else:
-            if completed.returncode != 0:
-                error = f"completed.stdout: {completed.stdout}, completed.stderr: {completed.stderr}"
-                if "NameError" in completed.stderr:
-                    error += (
-                        "\nNote: each python_tool call runs in a new process, so variables and imports "
-                        "from earlier calls do not exist. Include all imports, file loading and "
-                        "definitions in this call."
-                    )
-                return error
+            error = f"completed.stdout: {completed.stdout}, completed.stderr: {completed.stderr}"
+            if "NameError" in completed.stderr:
+                error += (
+                    "\nNote: each python_tool call runs in a new process, so variables and imports "
+                    "from earlier calls do not exist. Include all imports, file loading and "
+                    "definitions in this call."
+                )
+            return error
     except subprocess.TimeoutExpired:
         return "Error: code timed out after 30 seconds"
 
@@ -448,7 +453,6 @@ class Avon:
         """
         global _search_count
         _search_count = 0
-        ...
         if not file_name:
             return question
 
