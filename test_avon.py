@@ -30,7 +30,8 @@ def test1_avon():
     print("about to create Avon")
     agent = Avon()
     question_text = agent.build_message(question_text, task_id, file_name)
-
+    print("MESSAGE SENT TO MODEL:", question_text)
+    
     initial_state = {"messages": [HumanMessage(content=question_text)]}
     for step in agent.graph.stream(initial_state, config={"recursion_limit": 15}, stream_mode="updates"):
         for node_name, update in step.items():

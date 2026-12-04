@@ -306,9 +306,10 @@ class Avon:
 
         initial_state = {"messages": [HumanMessage(content=question)]}
         result = self.graph.invoke(initial_state)
-        if not isinstance(result, str):
-            result = " ".join(result)
+        
         final_answer = result["messages"][-1].content
+        if not isinstance(final_answer, str):
+            final_answer = " ".join(final_answer)
 
         print(f"Avon is returning an answer: {final_answer}")
         return final_answer
@@ -321,7 +322,7 @@ class Avon:
             return question
 
         try:
-            path = download_file(task_id)
+            path = download_file(task_id, file_name)
         except Exception as e:
             return (
                 f"{question}\n\n"
