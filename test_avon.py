@@ -11,7 +11,7 @@ with open("questions.json", encoding="utf-8") as f:
 
 
 TEST_CASES = {q["task_id"][:8]: q["task_id"] for q in QUESTIONS.values()}
-TEST_CASES = {k: v for k, v in TEST_CASES.items() if k in {"7bd855d8"}}
+
 def run_one(item):
     
     print("test script started")
