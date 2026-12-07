@@ -395,10 +395,8 @@ def assistant(state: AgentState):
             "- When listing items from a source, copy each item's wording exactly, including descriptive words; only drop quantities and measurements.\n"
             "- Separate list items with a comma followed by a space.\n"
             "- Once a tool result gives you the answer, check it at most once, then reply.\n"
-            "- When the question names a specific source (book, edition, course, version or date), check that the page you opened "
-            "matches it (title, author, collection) before using it. If it doesn't, look for the exact source instead.\n"
-            "- Only answer with names or numbers that appear in a tool result. If you could not find the information, "
-            "say your best guess comes from the closest source you read, never from memory alone.\n"
+            "- Names, dates and figures in your answer must come from a tool result or from the question itself, not from memory. "
+            "If you could not find them, base your best guess on the closest source you read, and still reply with only the answer.\n"
         )
     )
     response = chat_with_tools.invoke([sys_msg] + state["messages"])
