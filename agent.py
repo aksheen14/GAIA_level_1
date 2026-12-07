@@ -8,7 +8,8 @@ from langchain_community.tools import DuckDuckGoSearchResults
 from langchain_community.utilities import DuckDuckGoSearchAPIWrapper
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.errors import GraphRecursionError  
-
+from langfuse.langchain import CallbackHandler  
+from langfuse import get_client  
 import requests
 import subprocess
 import sys
@@ -403,6 +404,7 @@ def assistant(state: AgentState):
 # --- 5. Avon Class (imported by app.py) ---
 class Avon:
     def __init__(self):
+        
         builder = StateGraph(AgentState)
 
         builder.add_node("assistant", assistant)
@@ -418,11 +420,14 @@ class Avon:
 
     def __call__(self, question: str, task_id: str = "", file_name: str = "") -> str:
         question = self.build_message(question, task_id, file_name)
-
+        langfuse_handler = CallbackHandler()
         messages = [HumanMessage(content=question)]
         try:
             for state in self.graph.stream({"messages": messages},
-                config={"recursion_limit": 30},
+                config={"recursion_limit": 30, 
+                        "callbacks": [langfuse_handler],
+                        "run_name": f"avon-{task_id[:8]}",
+                },
                 stream_mode="values"):
                 messages = state["messages"]          # always the latest full state
         except GraphRecursionError:
@@ -447,6 +452,7 @@ class Avon:
             
         final_answer = final_answer.rstrip(".")
         print(f"Avon is returning an answer: {final_answer}")
+        get_client().flush()
         return final_answer
 
     def build_message(self, question: str, task_id: str, file_name: str | None) -> str:

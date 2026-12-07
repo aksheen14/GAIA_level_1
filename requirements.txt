@@ -11,3 +11,4 @@ beautifulsoup4
 python-dotenv
 openpyxl
 huggingface_hub
+langfuse
