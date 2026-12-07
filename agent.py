@@ -177,20 +177,23 @@ def _page_text(url: str) -> str:
 
 
 @tool
-def web_page_tool(URL: str) -> str:
-    """Reads full text of a page at a link. 
-        Links are in the list returned by search_tool.
+def web_page_tool(URL: str, keyword: str = "") -> str:
+    """
+        Reads full text of a page at a link. Links are in the list returned by search_tool.
         Best results are returned when search_tool is used first.
+        Long pages are cut to 8000 characters; with a keyword you get the parts of the page around each match instead.
         
         Args:
             URL: the full page address starting with https://
+            keyword: optional word or phrase to look for.
     
         Output: 
             str: text
+
     """
+    if _is_leak(URL):
+        return "Error: this page can't be opened. Use a different source."
     try:
-        if _is_leak(URL):
-            return "Error: this page can't be opened. Use a different source."
         clean = _page_text(URL)
     except requests.exceptions.Timeout:
         return "Error: the page took longer than 15 seconds to load."
@@ -201,10 +204,14 @@ def web_page_tool(URL: str) -> str:
     except ValueError as e:                          # raised by our own content-type check
         return f"Error: {e}"
 
+    if keyword:
+        return keyword_windows(clean, keyword)
+
     original_length = len(clean)
     if original_length > 8000:
-        clean = clean[:8000] + f"\nCut down from {original_length} to 8000 chars"
-    
+        clean = (clean[:8000]
+                 + f"\n\n[Cut down from {original_length} to 8000 chars. "
+                 "To read a specific part, call web_page_tool again with the same URL and a keyword.]")
     return clean
 
 BLOCKED_DOMAINS = ("huggingface.co", "github.com")
