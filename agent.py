@@ -11,6 +11,7 @@ from langgraph.errors import GraphRecursionError
 from langfuse.langchain import CallbackHandler  
 from langfuse import get_client  
 import requests
+import json
 import subprocess
 import sys
 from bs4 import BeautifulSoup
@@ -419,6 +420,10 @@ class Avon:
 
 
     def __call__(self, question: str, task_id: str = "", file_name: str = "") -> str:
+        
+        q = {x["task_id"]: x for x in json.load(open("questions.json"))}["cabe07ed-9eca-40ea-8ead-410ef5e83f91"]
+        print(repr(Avon()(q["question"], q["task_id"], q.get("file_name", ""))))
+
         question = self.build_message(question, task_id, file_name)
         langfuse_handler = CallbackHandler()
         messages = [HumanMessage(content=question)]
@@ -443,7 +448,8 @@ class Avon:
                 messages = messages[:-1]   # drop the unanswered tool call
             try:
                 retry = chat.invoke(
-                    messages + [HumanMessage(content="Give your best final answer now. Reply with only the answer.")]
+                    messages + [HumanMessage(content="Give your best final answer now. Reply with only the answer.")],
+                    config = {"callbacks":[langfuse_handler]},
                 )       
                 final_answer = extract_text(retry.content).strip()
             except Exception as e:
